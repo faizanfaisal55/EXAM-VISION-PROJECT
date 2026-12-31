@@ -10,6 +10,11 @@
 *From classroom quiz to board gazette — OMR marking, grades, merit positions and
 official-style result publication in one local application.*
 
+**▶ Live app (v2.0): https://faizanfaisal55.github.io/EXAM-VISION-PROJECT/**
+— runs entirely in your browser (OpenCV.js), no install needed.
+The earlier v1 demo remains at
+https://examvision-assessment-studio.heapeddate8.chatgpt.site/ (owner access).
+
 </div>
 
 ---
@@ -22,8 +27,8 @@ obtained marks, percentage, letter grade, Pass/Fail status, merit position, a pr
 result card, a ranked **gazette / merit list**, and full class analytics — without any
 image ever leaving the device.
 
-![ExamVision dashboard](docs/ExamVision_Dashboard.png)
-![ExamVision evaluation](docs/ExamVision_Evaluation.png)
+![ExamVision v2.0 dashboard](docs/ExamVision_Dashboard_v2.png)
+![ExamVision v2.0 gazette / merit list](docs/ExamVision_Gazette_v2.png)
 
 ## Highlights
 

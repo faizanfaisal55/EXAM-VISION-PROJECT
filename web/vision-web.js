@@ -13,6 +13,19 @@ window.ExamVision = (() => {
   }
   let cvPromise=null;
   async function loadBundledCV(){
+    // Prefer the assembled vendor/opencv.js (GitHub Pages build); fall back to
+    // the gzipped parts shipped in the repository for local static hosting.
+    try {
+      const head=await fetch("vendor/opencv.js",{method:"HEAD"});
+      if(head.ok){
+        await new Promise((resolve,reject)=>{
+          const el=document.createElement("script");el.src="vendor/opencv.js";el.onload=resolve;
+          el.onerror=()=>reject(Error("Could not load the computer vision engine. Reload and try again."));
+          document.head.append(el);
+        });
+        const c=await window.cv;if(!c.Mat)throw Error("OpenCV failed to initialize.");return c;
+      }
+    } catch(e) { if(window.cv) throw e; /* assembled file absent: use parts below */ }
     const responses=await Promise.all([1,2,3].map(i=>fetch("vendor/opencv.js.gz.part"+i)));
     if(responses.some(r=>!r.ok)) throw Error("Could not download the bundled OpenCV engine.");
     const chunks=await Promise.all(responses.map(r=>r.arrayBuffer()));
@@ -59,7 +72,7 @@ window.ExamVision = (() => {
   function threshold(cv,g){let blur=new cv.Mat(),bin=new cv.Mat();cv.GaussianBlur(g,blur,new cv.Size(5,5),0,0,cv.BORDER_DEFAULT);cv.adaptiveThreshold(blur,bin,255,cv.ADAPTIVE_THRESH_GAUSSIAN_C,cv.THRESH_BINARY_INV,41,9);blur.delete();return bin;}
   function locate(cv,image){
     const g=grayOf(cv,image),bin=threshold(cv,g),cs=new cv.MatVector(),hier=new cv.Mat(),cand=[];const w=g.cols,h=g.rows,cut=histPercentile(g.data,.65)*.6;
-    try{cv.findContours(bin,cs,hier,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE);for(let i=0;i<cs.size();i++){const c=cs.get(i);try{let a=cv.contourArea(c),r=cv.boundingRect(c),{x,y,width:bw,height:bh}=r; if(Math.min(bw,bh)<9||bw/bh<=.42||bw/bh>=2.35||a<85||a/(bw*bh)<=.54||a>=h*w*.025)continue;let p=[];for(let yy=y+Math.floor(bh/4);yy<y+Math.floor(3*bh/4);yy++)for(let xx=x+Math.floor(bw/4);xx<x+Math.floor(3*bw/4);xx++)p.push(g.data[yy*w+xx]);if(!p.length||percentile(p,.5)>cut)continue;let m=cv.moments(c,false);if(m.m00)cand.push({a,p:[m.m10/m.m00,m.m01/m.m00]})}finally{c.delete()}}}finally{cs.delete();hier.delete();g.delete();bin.delete()}
+    try{cv.findContours(bin,cs,hier,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);for(let i=0;i<cs.size();i++){const c=cs.get(i);try{let a=cv.contourArea(c),r=cv.boundingRect(c),{x,y,width:bw,height:bh}=r; if(Math.min(bw,bh)<9||bw/bh<=.42||bw/bh>=2.35||a<85||a/(bw*bh)<=.54||a>=h*w*.025)continue;let p=[];for(let yy=y+Math.floor(bh/4);yy<y+Math.floor(3*bh/4);yy++)for(let xx=x+Math.floor(bw/4);xx<x+Math.floor(3*bw/4);xx++)p.push(g.data[yy*w+xx]);if(!p.length||percentile(p,.5)>cut)continue;let m=cv.moments(c,false);if(m.m00)cand.push({a,p:[m.m10/m.m00,m.m01/m.m00]})}finally{c.delete()}}}finally{cs.delete();hier.delete();g.delete();bin.delete()}
     cand.sort((a,b)=>b.a-a.a);cand.length=Math.min(14,cand.length);let best=null;
     for(let a=0;a<cand.length-3;a++)for(let b=a+1;b<cand.length-2;b++)for(let c=b+1;c<cand.length-1;c++)for(let d=c+1;d<cand.length;d++){let v=[cand[a],cand[b],cand[c],cand[d]],p=orderQuad(v.map(x=>x.p)),ar=area(p),arMin=Math.min(...v.map(x=>x.a)),arMax=Math.max(...v.map(x=>x.a));if(ar<h*w*.16||!convex(p)||arMax/arMin>7)continue;let score=ar*(arMin/arMax)**.16;if(!best||score>best.score)best={score,p}}
     if(!best)throw Error("Four registration markers not found. Use an ExamVision sheet with all corners visible.");return best.p;

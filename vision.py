@@ -100,7 +100,10 @@ def locate(image):
     gray=cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)
     blur=cv2.GaussianBlur(gray,(5,5),0)
     binary=cv2.adaptiveThreshold(blur,255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C,cv2.THRESH_BINARY_INV,41,9)
-    contours,_=cv2.findContours(binary,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)
+    # RETR_LIST, not RETR_EXTERNAL: when the whole sheet is photographed on a
+    # darker desk, adaptive thresholding turns the sheet edge into a closed
+    # foreground loop whose external contour encloses (and hides) every marker.
+    contours,_=cv2.findContours(binary,cv2.RETR_LIST,cv2.CHAIN_APPROX_SIMPLE)
     candidates=[]
     h,w=gray.shape
     for c in contours:

@@ -1,0 +1,304 @@
+ExamVision v2.0 -- simulated real-sheet robustness validation
+Date: 2026-12-31
+Engine: vision.py evaluate() (Python/OpenCV), default threshold 0.44, 1 point per correct answer, 0 penalty
+
+METHOD
+Synthetic sheets with known expected scores were degraded with simulated
+capture conditions and re-graded. A case passes only on an exact score
+match; an engine exception/rejection counts as a failure. This is a
+simulation on synthetic sheets, NOT a physical print-and-photograph test.
+Sheets used (expected score / source):
+  - demo/sample-marked-sheet: expected 16, 20 questions, 4 choices [demo/expected_result.json + server.DEMO_KEY]
+  - test-sheets/01_Perfect_20_of_20.png: expected 20, 20 questions, 4 choices [samples/Expected_Results.txt]
+  - test-sheets/02_High_18_of_20.png: expected 18, 20 questions, 4 choices [samples/Expected_Results.txt]
+  - test-sheets/03_Mixed_15_of_20.png: expected 15, 20 questions, 4 choices [samples/Expected_Results.txt]
+  - test-sheets/08_Five_Options_8_of_10.png: expected 8, 10 questions, 5 choices [samples/Expected_Results.txt]
+  - batch/Students/Student_06.png: expected 5, 20 questions, 4 choices [Expected_Results.csv in batch zip; key extracted from Answer_Key.png (see module docstring)]
+  - batch/Students/Student_11.png: expected 10, 20 questions, 4 choices [Expected_Results.csv in batch zip; key extracted from Answer_Key.png (see module docstring)]
+  - batch/Students/Student_16.png: expected 15, 20 questions, 4 choices [Expected_Results.csv in batch zip; key extracted from Answer_Key.png (see module docstring)]
+  - batch/Students/Student_21.png: expected 20, 20 questions, 4 choices [Expected_Results.csv in batch zip; key extracted from Answer_Key.png (see module docstring)]
+Batch answer key extracted from Answer_Key.png by grading it against a
+dummy all-A key and reading back detected answers, verified by self-grade
+20/20. Extracted key: ABCDABCDABCDABCDABCD
+Degradations: baseline_none, perspective_mild, perspective_strong, rotation_+3deg, rotation_-7deg, rotation_90cw, blur_5x5, blur_9x9, blur_15x15, jpeg_q70, jpeg_q40, jpeg_q15, brightness_dark_0.65, brightness_bright_1.35, shadow_gradient_0.65to1, shadow_gradient_0.40to1, noise_sigma12, noise_sigma30, scale_0.6x, scale_1.5x, crop_35px_markers_kept, low_contrast_a0.55_b115, combined_moderate, combined_hard
+Noise uses a fixed RNG seed (12345) for reproducibility.
+Note: the first run of this check (2026-12-31) scored 207/216 (95.8%);
+all 9 failures were perspective_mild rejections. Root cause: locate()
+used RETR_EXTERNAL, so the sheet-edge loop against the darker simulated
+desk hid the interior markers. Fixed by switching locate() to RETR_LIST
+in vision.py; the table below is the post-fix run.
+
+OVERALL: 216/216 exact-score matches = 100.0% (0 engine rejections/errors)
+
+PER-DEGRADATION (exact matches / cases):
+  baseline_none                9/9  (100%)
+  perspective_mild             9/9  (100%)
+  perspective_strong           9/9  (100%)
+  rotation_+3deg               9/9  (100%)
+  rotation_-7deg               9/9  (100%)
+  rotation_90cw                9/9  (100%)
+  blur_5x5                     9/9  (100%)
+  blur_9x9                     9/9  (100%)
+  blur_15x15                   9/9  (100%)
+  jpeg_q70                     9/9  (100%)
+  jpeg_q40                     9/9  (100%)
+  jpeg_q15                     9/9  (100%)
+  brightness_dark_0.65         9/9  (100%)
+  brightness_bright_1.35       9/9  (100%)
+  shadow_gradient_0.65to1      9/9  (100%)
+  shadow_gradient_0.40to1      9/9  (100%)
+  noise_sigma12                9/9  (100%)
+  noise_sigma30                9/9  (100%)
+  scale_0.6x                   9/9  (100%)
+  scale_1.5x                   9/9  (100%)
+  crop_35px_markers_kept       9/9  (100%)
+  low_contrast_a0.55_b115      9/9  (100%)
+  combined_moderate            9/9  (100%)
+  combined_hard                9/9  (100%)
+
+PER-CATEGORY:
+  baseline                     9/9  (100%)
+  blur                         27/27  (100%)
+  brightness                   18/18  (100%)
+  combined                     18/18  (100%)
+  crop                         9/9  (100%)
+  jpeg                         27/27  (100%)
+  low_contrast                 9/9  (100%)
+  noise                        18/18  (100%)
+  perspective                  18/18  (100%)
+  rotation                     27/27  (100%)
+  scale                        18/18  (100%)
+  shadow                       18/18  (100%)
+
+PER-SHEET:
+  demo/sample-marked-sheet                   24/24  (100%)
+  test-sheets/01_Perfect_20_of_20.png        24/24  (100%)
+  test-sheets/02_High_18_of_20.png           24/24  (100%)
+  test-sheets/03_Mixed_15_of_20.png          24/24  (100%)
+  test-sheets/08_Five_Options_8_of_10.png    24/24  (100%)
+  batch/Students/Student_06.png              24/24  (100%)
+  batch/Students/Student_11.png              24/24  (100%)
+  batch/Students/Student_16.png              24/24  (100%)
+  batch/Students/Student_21.png              24/24  (100%)
+
+PER-CASE TABLE:
+sheet                                      degradation                  expected      got  result
+demo/sample-marked-sheet                   baseline_none                      16       16  PASS
+demo/sample-marked-sheet                   perspective_mild                   16       16  PASS
+demo/sample-marked-sheet                   perspective_strong                 16       16  PASS
+demo/sample-marked-sheet                   rotation_+3deg                     16       16  PASS
+demo/sample-marked-sheet                   rotation_-7deg                     16       16  PASS
+demo/sample-marked-sheet                   rotation_90cw                      16       16  PASS
+demo/sample-marked-sheet                   blur_5x5                           16       16  PASS
+demo/sample-marked-sheet                   blur_9x9                           16       16  PASS
+demo/sample-marked-sheet                   blur_15x15                         16       16  PASS
+demo/sample-marked-sheet                   jpeg_q70                           16       16  PASS
+demo/sample-marked-sheet                   jpeg_q40                           16       16  PASS
+demo/sample-marked-sheet                   jpeg_q15                           16       16  PASS
+demo/sample-marked-sheet                   brightness_dark_0.65               16       16  PASS
+demo/sample-marked-sheet                   brightness_bright_1.35             16       16  PASS
+demo/sample-marked-sheet                   shadow_gradient_0.65to1            16       16  PASS
+demo/sample-marked-sheet                   shadow_gradient_0.40to1            16       16  PASS
+demo/sample-marked-sheet                   noise_sigma12                      16       16  PASS
+demo/sample-marked-sheet                   noise_sigma30                      16       16  PASS
+demo/sample-marked-sheet                   scale_0.6x                         16       16  PASS
+demo/sample-marked-sheet                   scale_1.5x                         16       16  PASS
+demo/sample-marked-sheet                   crop_35px_markers_kept             16       16  PASS
+demo/sample-marked-sheet                   low_contrast_a0.55_b115            16       16  PASS
+demo/sample-marked-sheet                   combined_moderate                  16       16  PASS
+demo/sample-marked-sheet                   combined_hard                      16       16  PASS
+test-sheets/01_Perfect_20_of_20.png        baseline_none                      20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        perspective_mild                   20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        perspective_strong                 20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        rotation_+3deg                     20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        rotation_-7deg                     20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        rotation_90cw                      20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        blur_5x5                           20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        blur_9x9                           20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        blur_15x15                         20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        jpeg_q70                           20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        jpeg_q40                           20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        jpeg_q15                           20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        brightness_dark_0.65               20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        brightness_bright_1.35             20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        shadow_gradient_0.65to1            20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        shadow_gradient_0.40to1            20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        noise_sigma12                      20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        noise_sigma30                      20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        scale_0.6x                         20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        scale_1.5x                         20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        crop_35px_markers_kept             20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        low_contrast_a0.55_b115            20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        combined_moderate                  20       20  PASS
+test-sheets/01_Perfect_20_of_20.png        combined_hard                      20       20  PASS
+test-sheets/02_High_18_of_20.png           baseline_none                      18       18  PASS
+test-sheets/02_High_18_of_20.png           perspective_mild                   18       18  PASS
+test-sheets/02_High_18_of_20.png           perspective_strong                 18       18  PASS
+test-sheets/02_High_18_of_20.png           rotation_+3deg                     18       18  PASS
+test-sheets/02_High_18_of_20.png           rotation_-7deg                     18       18  PASS
+test-sheets/02_High_18_of_20.png           rotation_90cw                      18       18  PASS
+test-sheets/02_High_18_of_20.png           blur_5x5                           18       18  PASS
+test-sheets/02_High_18_of_20.png           blur_9x9                           18       18  PASS
+test-sheets/02_High_18_of_20.png           blur_15x15                         18       18  PASS
+test-sheets/02_High_18_of_20.png           jpeg_q70                           18       18  PASS
+test-sheets/02_High_18_of_20.png           jpeg_q40                           18       18  PASS
+test-sheets/02_High_18_of_20.png           jpeg_q15                           18       18  PASS
+test-sheets/02_High_18_of_20.png           brightness_dark_0.65               18       18  PASS
+test-sheets/02_High_18_of_20.png           brightness_bright_1.35             18       18  PASS
+test-sheets/02_High_18_of_20.png           shadow_gradient_0.65to1            18       18  PASS
+test-sheets/02_High_18_of_20.png           shadow_gradient_0.40to1            18       18  PASS
+test-sheets/02_High_18_of_20.png           noise_sigma12                      18       18  PASS
+test-sheets/02_High_18_of_20.png           noise_sigma30                      18       18  PASS
+test-sheets/02_High_18_of_20.png           scale_0.6x                         18       18  PASS
+test-sheets/02_High_18_of_20.png           scale_1.5x                         18       18  PASS
+test-sheets/02_High_18_of_20.png           crop_35px_markers_kept             18       18  PASS
+test-sheets/02_High_18_of_20.png           low_contrast_a0.55_b115            18       18  PASS
+test-sheets/02_High_18_of_20.png           combined_moderate                  18       18  PASS
+test-sheets/02_High_18_of_20.png           combined_hard                      18       18  PASS
+test-sheets/03_Mixed_15_of_20.png          baseline_none                      15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          perspective_mild                   15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          perspective_strong                 15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          rotation_+3deg                     15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          rotation_-7deg                     15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          rotation_90cw                      15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          blur_5x5                           15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          blur_9x9                           15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          blur_15x15                         15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          jpeg_q70                           15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          jpeg_q40                           15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          jpeg_q15                           15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          brightness_dark_0.65               15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          brightness_bright_1.35             15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          shadow_gradient_0.65to1            15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          shadow_gradient_0.40to1            15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          noise_sigma12                      15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          noise_sigma30                      15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          scale_0.6x                         15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          scale_1.5x                         15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          crop_35px_markers_kept             15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          low_contrast_a0.55_b115            15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          combined_moderate                  15       15  PASS
+test-sheets/03_Mixed_15_of_20.png          combined_hard                      15       15  PASS
+test-sheets/08_Five_Options_8_of_10.png    baseline_none                       8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    perspective_mild                    8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    perspective_strong                  8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    rotation_+3deg                      8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    rotation_-7deg                      8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    rotation_90cw                       8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    blur_5x5                            8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    blur_9x9                            8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    blur_15x15                          8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    jpeg_q70                            8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    jpeg_q40                            8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    jpeg_q15                            8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    brightness_dark_0.65                8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    brightness_bright_1.35              8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    shadow_gradient_0.65to1             8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    shadow_gradient_0.40to1             8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    noise_sigma12                       8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    noise_sigma30                       8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    scale_0.6x                          8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    scale_1.5x                          8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    crop_35px_markers_kept              8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    low_contrast_a0.55_b115             8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    combined_moderate                   8        8  PASS
+test-sheets/08_Five_Options_8_of_10.png    combined_hard                       8        8  PASS
+batch/Students/Student_06.png              baseline_none                       5        5  PASS
+batch/Students/Student_06.png              perspective_mild                    5        5  PASS
+batch/Students/Student_06.png              perspective_strong                  5        5  PASS
+batch/Students/Student_06.png              rotation_+3deg                      5        5  PASS
+batch/Students/Student_06.png              rotation_-7deg                      5        5  PASS
+batch/Students/Student_06.png              rotation_90cw                       5        5  PASS
+batch/Students/Student_06.png              blur_5x5                            5        5  PASS
+batch/Students/Student_06.png              blur_9x9                            5        5  PASS
+batch/Students/Student_06.png              blur_15x15                          5        5  PASS
+batch/Students/Student_06.png              jpeg_q70                            5        5  PASS
+batch/Students/Student_06.png              jpeg_q40                            5        5  PASS
+batch/Students/Student_06.png              jpeg_q15                            5        5  PASS
+batch/Students/Student_06.png              brightness_dark_0.65                5        5  PASS
+batch/Students/Student_06.png              brightness_bright_1.35              5        5  PASS
+batch/Students/Student_06.png              shadow_gradient_0.65to1             5        5  PASS
+batch/Students/Student_06.png              shadow_gradient_0.40to1             5        5  PASS
+batch/Students/Student_06.png              noise_sigma12                       5        5  PASS
+batch/Students/Student_06.png              noise_sigma30                       5        5  PASS
+batch/Students/Student_06.png              scale_0.6x                          5        5  PASS
+batch/Students/Student_06.png              scale_1.5x                          5        5  PASS
+batch/Students/Student_06.png              crop_35px_markers_kept              5        5  PASS
+batch/Students/Student_06.png              low_contrast_a0.55_b115             5        5  PASS
+batch/Students/Student_06.png              combined_moderate                   5        5  PASS
+batch/Students/Student_06.png              combined_hard                       5        5  PASS
+batch/Students/Student_11.png              baseline_none                      10       10  PASS
+batch/Students/Student_11.png              perspective_mild                   10       10  PASS
+batch/Students/Student_11.png              perspective_strong                 10       10  PASS
+batch/Students/Student_11.png              rotation_+3deg                     10       10  PASS
+batch/Students/Student_11.png              rotation_-7deg                     10       10  PASS
+batch/Students/Student_11.png              rotation_90cw                      10       10  PASS
+batch/Students/Student_11.png              blur_5x5                           10       10  PASS
+batch/Students/Student_11.png              blur_9x9                           10       10  PASS
+batch/Students/Student_11.png              blur_15x15                         10       10  PASS
+batch/Students/Student_11.png              jpeg_q70                           10       10  PASS
+batch/Students/Student_11.png              jpeg_q40                           10       10  PASS
+batch/Students/Student_11.png              jpeg_q15                           10       10  PASS
+batch/Students/Student_11.png              brightness_dark_0.65               10       10  PASS
+batch/Students/Student_11.png              brightness_bright_1.35             10       10  PASS
+batch/Students/Student_11.png              shadow_gradient_0.65to1            10       10  PASS
+batch/Students/Student_11.png              shadow_gradient_0.40to1            10       10  PASS
+batch/Students/Student_11.png              noise_sigma12                      10       10  PASS
+batch/Students/Student_11.png              noise_sigma30                      10       10  PASS
+batch/Students/Student_11.png              scale_0.6x                         10       10  PASS
+batch/Students/Student_11.png              scale_1.5x                         10       10  PASS
+batch/Students/Student_11.png              crop_35px_markers_kept             10       10  PASS
+batch/Students/Student_11.png              low_contrast_a0.55_b115            10       10  PASS
+batch/Students/Student_11.png              combined_moderate                  10       10  PASS
+batch/Students/Student_11.png              combined_hard                      10       10  PASS
+batch/Students/Student_16.png              baseline_none                      15       15  PASS
+batch/Students/Student_16.png              perspective_mild                   15       15  PASS
+batch/Students/Student_16.png              perspective_strong                 15       15  PASS
+batch/Students/Student_16.png              rotation_+3deg                     15       15  PASS
+batch/Students/Student_16.png              rotation_-7deg                     15       15  PASS
+batch/Students/Student_16.png              rotation_90cw                      15       15  PASS
+batch/Students/Student_16.png              blur_5x5                           15       15  PASS
+batch/Students/Student_16.png              blur_9x9                           15       15  PASS
+batch/Students/Student_16.png              blur_15x15                         15       15  PASS
+batch/Students/Student_16.png              jpeg_q70                           15       15  PASS
+batch/Students/Student_16.png              jpeg_q40                           15       15  PASS
+batch/Students/Student_16.png              jpeg_q15                           15       15  PASS
+batch/Students/Student_16.png              brightness_dark_0.65               15       15  PASS
+batch/Students/Student_16.png              brightness_bright_1.35             15       15  PASS
+batch/Students/Student_16.png              shadow_gradient_0.65to1            15       15  PASS
+batch/Students/Student_16.png              shadow_gradient_0.40to1            15       15  PASS
+batch/Students/Student_16.png              noise_sigma12                      15       15  PASS
+batch/Students/Student_16.png              noise_sigma30                      15       15  PASS
+batch/Students/Student_16.png              scale_0.6x                         15       15  PASS
+batch/Students/Student_16.png              scale_1.5x                         15       15  PASS
+batch/Students/Student_16.png              crop_35px_markers_kept             15       15  PASS
+batch/Students/Student_16.png              low_contrast_a0.55_b115            15       15  PASS
+batch/Students/Student_16.png              combined_moderate                  15       15  PASS
+batch/Students/Student_16.png              combined_hard                      15       15  PASS
+batch/Students/Student_21.png              baseline_none                      20       20  PASS
+batch/Students/Student_21.png              perspective_mild                   20       20  PASS
+batch/Students/Student_21.png              perspective_strong                 20       20  PASS
+batch/Students/Student_21.png              rotation_+3deg                     20       20  PASS
+batch/Students/Student_21.png              rotation_-7deg                     20       20  PASS
+batch/Students/Student_21.png              rotation_90cw                      20       20  PASS
+batch/Students/Student_21.png              blur_5x5                           20       20  PASS
+batch/Students/Student_21.png              blur_9x9                           20       20  PASS
+batch/Students/Student_21.png              blur_15x15                         20       20  PASS
+batch/Students/Student_21.png              jpeg_q70                           20       20  PASS
+batch/Students/Student_21.png              jpeg_q40                           20       20  PASS
+batch/Students/Student_21.png              jpeg_q15                           20       20  PASS
+batch/Students/Student_21.png              brightness_dark_0.65               20       20  PASS
+batch/Students/Student_21.png              brightness_bright_1.35             20       20  PASS
+batch/Students/Student_21.png              shadow_gradient_0.65to1            20       20  PASS
+batch/Students/Student_21.png              shadow_gradient_0.40to1            20       20  PASS
+batch/Students/Student_21.png              noise_sigma12                      20       20  PASS
+batch/Students/Student_21.png              noise_sigma30                      20       20  PASS
+batch/Students/Student_21.png              scale_0.6x                         20       20  PASS
+batch/Students/Student_21.png              scale_1.5x                         20       20  PASS
+batch/Students/Student_21.png              crop_35px_markers_kept             20       20  PASS
+batch/Students/Student_21.png              low_contrast_a0.55_b115            20       20  PASS
+batch/Students/Student_21.png              combined_moderate                  20       20  PASS
+batch/Students/Student_21.png              combined_hard                      20       20  PASS
+
+FAILURES (0):
+  none
