@@ -1,4 +1,4 @@
-# ExamVision v4.1 — Project Report
+# ExamVision v4.2 — Project Report
 **Board Examination Assessment System — Computer Vision-Based Automated Answer Sheet Evaluation**  
 Course: Computer Vision | Capital University of Science and Technology (CUST)  
 Student: Muhammad Faizan | Registration: BAI241026
@@ -202,3 +202,16 @@ print/hand-fill/phone-photo test remains required, and low-confidence
 flagging plus manual override are the safety net until then. Automated
 tests: 33 passing, including OCR known-roll, blank-box, old-sheet and
 QR-priority cases.
+
+## Update v4.2: dashboard control room
+
+Version 4.2 rebuilds the dashboard into an examination control room: a
+greeting header with date and current exam profile, a review queue that
+surfaces ambiguous/multiple bubbles and low-confidence handwritten OCR
+rolls for teacher verification, class performance trend and subject-wise
+comparison charts, top-student and needs-attention lists, a recent
+activity timeline and a system-health card (engine, QR/OCR/manual
+identity counts, average OCR confidence, storage). It also fixes
+recent-result ordering (now newest first), dashboard empty states
+(sample-data action) and mobile crowding. All figures derive from the
+same locally saved results; no data leaves the device.

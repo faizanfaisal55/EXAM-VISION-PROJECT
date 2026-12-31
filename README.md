@@ -1,16 +1,16 @@
 <div align="center">
 
-# ExamVision v4.1
+# ExamVision v4.2
 
 ### Board Examination Assessment System
 **Computer Vision-Based Automated Answer Sheet Evaluation**
 
-`version 4.1.0` · `Python + OpenCV` · `Browser OpenCV.js edition` · `100% offline / local` · `No cloud API` · `No GPU required`
+`version 4.2.0` · `Python + OpenCV` · `Browser OpenCV.js edition` · `100% offline / local` · `No cloud API` · `No GPU required`
 
 *From classroom quiz to board gazette — OMR marking, grades, merit positions and
 official-style result publication in one local application.*
 
-**▶ Live app (v4.1): https://faizanfaisal55.github.io/EXAM-VISION-PROJECT/**
+**▶ Live app (v4.2): https://faizanfaisal55.github.io/EXAM-VISION-PROJECT/**
 — runs entirely in your browser (OpenCV.js), no install needed.
 The earlier v1 demo remains at
 https://examvision-assessment-studio.heapeddate8.chatgpt.site/ (owner access).
@@ -27,10 +27,26 @@ obtained marks, percentage, letter grade, Pass/Fail status, merit position, a pr
 result card, a ranked **gazette / merit list**, and full class analytics — without any
 image ever leaving the device.
 
-![ExamVision v4.0 dashboard](docs/ExamVision_Dashboard_v4.png)
+![ExamVision v4.2 dashboard](docs/ExamVision_Dashboard_v4.2.png)
 ![ExamVision v4.0 DMC](docs/ExamVision_DMC_v4.png)
 
 ## Highlights
+
+**New in v4.2 — dashboard control room**
+- **Greeting header** with date and current exam profile, plus one-click
+  sample dashboard data so the dashboard can be explored instantly.
+- **Review queue**: every saved sheet with ambiguous/multiple bubbles or a
+  low-confidence handwritten OCR roll, one click from the student detail
+  view — with a clear "all clear" state.
+- **Class performance trend** (average % per exam over time) and
+  **subject-wise comparison** bars, animated and reduced-motion aware.
+- **Top students + needs-attention list** (below/near the pass mark),
+  **recent activity** timeline (newest first), and a **system health**
+  card: engine, version, QR/OCR/manual identity counts, average OCR
+  confidence, roster/profiles and local-storage meter.
+- Dashboard fixes: recent results now sort by date, empty states offer a
+  sample-data action instead of a dead end, and mobile quick actions use a
+  compact two-column grid.
 
 **New in v4.1 — handwritten roll-number OCR**
 - **Digit boxes on every new sheet**: the header carries 4–8 printed boxes

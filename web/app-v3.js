@@ -3,7 +3,7 @@
    management, analytics, settings, help, animations, theme, PWA.
    Loaded after app.js; wraps v2 functions without breaking their contracts. */
 (function(){
-const V3_VERSION="4.1.0";
+const V3_VERSION="4.2.0";
 const prefsKey="examvision-prefs-v3", rosterKey="examvision-roster-v3",
       profilesKey="examvision-profiles-v3", onboardKey="examvision-onboarded-v3";
 const loadJSON=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v??f}catch{return f}};
@@ -119,6 +119,24 @@ function storageBytes(){
 }
 const fmtBytes=b=>b<1024?b+" B":b<1048576?(b/1024).toFixed(1)+" KB":(b/1048576).toFixed(2)+" MB";
 function engineMode(){return window.EXAMVISION_PYTHON?"Python / OpenCV (local server)":"Browser / OpenCV.js (offline)"}
+function reviewReasons(r){
+  const reasons=[],c=r.counts||{};
+  if(c.multiple)reasons.push(c.multiple+" multiple-mark question(s)");
+  if(c.review)reasons.push(c.review+" ambiguous question(s)");
+  const id=r.identity,ocr=r.roll_ocr;
+  if(id?.needs_review||ocr?.needs_review)reasons.push("low-confidence OCR roll");
+  else if(id?.source==="ocr"&&id.confidence!=null&&id.confidence<0.6)reasons.push("low-confidence OCR roll");
+  return reasons;
+}
+const emptyDash=msg=>'<div class="emptystate">'+msg+
+  '<br><button class="button secondary dash-empty-btn" data-dash-sample>Load sample dashboard data</button></div>';
+function dashBars(rows){
+  return rows.map(([label,pct,note])=>
+    '<div class="barrow dashbar"><span class="dashbarlabel" title="'+escapeHTML(label)+'">'+escapeHTML(label)+
+    '</span><span class="bar"><i class="'+(pct>=70?"easy":pct>=50?"gold":"hard")+
+    '" style="width:'+Math.max(2,Math.min(100,pct))+'%"></i></span><span class="tag">'+
+    pct.toFixed(1)+"%"+(note?' <small>'+escapeHTML(note)+"</small>":"")+"</span></div>").join("");
+}
 function renderDashboardV3(){
   renderDashboard();
   const st=stats(saved);
@@ -129,14 +147,110 @@ function renderDashboardV3(){
   else{$("dashAverage").textContent="—";$("dashPass").textContent="—"}
   $("systemStatus").textContent="Engine: "+engineMode()+" · Storage used: "+fmtBytes(storageBytes())+
     " · "+profiles.length+" exam profile(s) · ExamVision v"+V3_VERSION;
-  const recent=[...saved].slice(-6).reverse();
+  /* Greeting header */
+  const now=new Date(),hour=now.getHours();
+  $("dashGreeting").textContent="Assalam-o-Alaikum 👋";
+  const profileSel=$("profileSelect");
+  const profileName=profileSel&&profileSel.value!==""?
+    profileSel.options[profileSel.selectedIndex].text:
+    ($("subject").value+" · "+$("classLevel").value);
+  $("dashGreetingSub").textContent=
+    now.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"})+
+    " · "+(hour<12?"Good morning":hour<17?"Good afternoon":"Good evening")+
+    " · Current exam: "+profileName;
+  /* Review queue */
+  const review=saved.map(r=>[r,reviewReasons(r)]).filter(([,x])=>x.length)
+    .sort((a,b)=>new Date(b[0].date)-new Date(a[0].date));
+  $("reviewQueueCount").textContent=review.length;
+  $("reviewQueue").innerHTML=review.length?review.slice(0,6).map(([r,reasons])=>
+    '<button class="recentitem reviewitem" data-review-uid="'+escapeHTML(r.uid)+'"><div><b>'+
+    escapeHTML(r.name)+"</b><small>"+escapeHTML(r.exam)+" · "+escapeHTML(reasons.join(" · "))+
+    '</small></div><span class="pill review">Review</span></button>').join("")+
+    (review.length>6?'<p class="hint">+ '+(review.length-6)+" more in Results &amp; analytics.</p>":"")
+    :(saved.length
+      ?'<div class="emptystate allclear">✅ All clear — no sheets need review.</div>'
+      :emptyDash("No results yet, so nothing to review."));
+  $("reviewQueue").querySelectorAll("[data-review-uid]").forEach(b=>b.onclick=()=>{
+    const r=saved.find(x=>x.uid===b.dataset.reviewUid);if(r)openStudentDetail(r);
+  });
+  /* Performance trend: average % per exam, chronological */
+  const byExam=new Map();
+  saved.forEach(r=>{const k=r.exam||"Exam";
+    if(!byExam.has(k))byExam.set(k,{sum:0,n:0,latest:0});
+    const g=byExam.get(k);g.sum+=r.percentage;g.n++;
+    g.latest=Math.max(g.latest,new Date(r.date).getTime()||0)});
+  const trend=[...byExam.entries()].sort((a,b)=>a[1].latest-b[1].latest)
+    .map(([k,g])=>[k,g.sum/g.n,g.n+" sheet(s)"]);
+  $("dashTrend").innerHTML=trend.length?dashBars(trend)+
+    (trend.length<2?'<p class="hint">Grade another exam to see the trend over time.</p>':"")
+    :emptyDash("No exams graded yet.");
+  /* Subject comparison */
+  const bySubject=new Map();
+  saved.forEach(r=>{const k=r.subject||(r.exam||"").split("—")[0].trim()||"Subject";
+    if(!bySubject.has(k))bySubject.set(k,{sum:0,n:0});
+    const g=bySubject.get(k);g.sum+=r.percentage;g.n++});
+  const subjects=[...bySubject.entries()].map(([k,g])=>[k,g.sum/g.n,g.n+" sheet(s)"])
+    .sort((a,b)=>b[1]-a[1]);
+  $("dashSubjects").innerHTML=subjects.length?dashBars(subjects)
+    :emptyDash("No subjects yet.");
+  /* Top students + attention (per-student average) */
+  const byStudent=new Map();
+  saved.forEach(r=>{const k=(r.student_id||r.name);
+    if(!byStudent.has(k))byStudent.set(k,{name:r.name,roll:r.student_id,sum:0,n:0,fails:0,pass:r.pass_percentage??33});
+    const g=byStudent.get(k);g.sum+=r.percentage;g.n++;if(!ensureFields(r).passed)g.fails++});
+  const students=[...byStudent.values()].map(g=>({...g,avg:g.sum/g.n}));
+  const studentRow=(g,badge)=>'<div class="recentitem"><div><b>'+escapeHTML(g.name)+"</b><small>"+
+    (g.roll?"Roll "+escapeHTML(g.roll)+" · ":"")+g.n+" result(s)"+(g.fails?" · "+g.fails+" fail":"")+
+    '</small></div><div>'+badge+" <b>"+g.avg.toFixed(1)+"%</b></div></div>";
+  const medals=["🥇","🥈","🥉"];
+  $("dashTop").innerHTML=students.length?
+    [...students].sort((a,b)=>b.avg-a.avg).slice(0,3)
+      .map((g,i)=>studentRow(g,medals[i])).join("")
+    :emptyDash("No students graded yet.");
+  const attention=students.filter(g=>g.fails||g.avg<g.pass+15)
+    .sort((a,b)=>a.avg-b.avg).slice(0,3);
+  $("dashAttention").innerHTML=students.length?(attention.length?
+    attention.map(g=>studentRow(g,'<span class="pill '+(g.avg<g.pass?"fail":"review")+'">'+
+      (g.avg<g.pass?"Below pass":"Near pass")+"</span>")).join("")
+    :'<div class="emptystate allclear">✅ Every student is comfortably above the pass mark.</div>')
+    :emptyDash("Nothing to flag yet.");
+  /* Recent activity, newest first */
+  const recent=[...saved].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,6);
   $("recentResults").innerHTML=recent.length?recent.map(r=>
     '<div class="recentitem"><div><b>'+escapeHTML(r.name)+"</b><small>"+escapeHTML(r.exam)+" · "+
-    new Date(r.date).toLocaleDateString()+'</small></div><div><span class="pill grade">'+escapeHTML(r.grade)+
+    new Date(r.date).toLocaleDateString()+'</small></div><div class="recentmeta"><span class="pill grade">'+escapeHTML(r.grade)+
     '</span> <span class="pill '+(r.passed?"pass":"fail")+'">'+escapeHTML(r.status)+"</span> <b>"+
     r.percentage+"%</b></div></div>").join("")
-    :'<div class="emptystate">No results yet.<br>Run the sample demo or grade your first batch.</div>';
+    :emptyDash("No results yet. Run the sample demo or grade your first batch.");
+  /* System health */
+  const idCounts={qr:0,ocr:0,manual:0};let ocrConf=[];
+  saved.forEach(r=>{const src=r.identity?.source;
+    if(src==="qr")idCounts.qr++;else if(src==="ocr"){idCounts.ocr++;
+      if(r.identity.confidence!=null)ocrConf.push(r.identity.confidence)}
+    else idCounts.manual++});
+  const bytes=storageBytes(),quota=5*1024*1024;
+  const health=[
+    ["Engine",engineMode()],
+    ["Version","ExamVision v"+V3_VERSION],
+    ["Sheets graded",String(saved.length)],
+    ["Identity: QR / OCR / manual",idCounts.qr+" / "+idCounts.ocr+" / "+idCounts.manual],
+    ["Average OCR confidence",ocrConf.length?
+      Math.round(100*ocrConf.reduce((a,b)=>a+b,0)/ocrConf.length)+"%":"—"],
+    ["Roster / profiles",roster.length+" students · "+profiles.length+" profile(s)"],
+    ["Local storage",fmtBytes(bytes)+" of ~5 MB ("+Math.min(100,Math.round(100*bytes/quota))+"%)"]];
+  $("dashHealth").innerHTML=health.map(([k,v])=>
+    '<div class="healthitem"><small>'+escapeHTML(k)+"</small><strong>"+escapeHTML(v)+"</strong></div>").join("")+
+    '<div class="healthitem healthstorage"><small>Storage meter</small>'+
+    '<div class="storagebar"><i style="width:'+Math.min(100,100*bytes/quota)+'%"></i></div></div>';
+  document.querySelectorAll("[data-dash-sample]").forEach(b=>b.onclick=loadDashSample);
+  animateBars($("dashboard"));
   $("onboardTip").hidden=!!localStorage.getItem(onboardKey);
+}
+function loadDashSample(){
+  const before=saved.length;
+  $("dmcSampleBtn")?.click();
+  if(saved.length===before&&before)toast("Sample data already loaded","info");
+  page("dashboard");
 }
 const v2renderDashboard=renderDashboard;
 renderDashboard=function(){
@@ -498,7 +612,7 @@ async function importBackup(file){
 
 /* ---------- Help / shortcuts ---------- */
 function openHelp(){
-  openModal("<h2>ExamVision v4.1 — Help</h2>"+
+  openModal("<h2>ExamVision v4.2 — Help</h2>"+
    "<p><b>Workflow:</b> Dashboard → Grade sheets (setup + key + sheets) → review overrides → "+
    "Results &amp; analytics → Gazette print/export. Roster names auto-match sheet filenames containing the roll number. "+
    "Identity priority: QR code, then handwritten roll-number OCR (one digit per printed box), then manual entry; "+
@@ -522,6 +636,7 @@ function initV3(){
   $("themeToggle").onclick=toggleTheme;
   $("helpBtn").onclick=openHelp;
   $("heroDemoBtn").onclick=()=>$("demoBtn").click();
+  $("dashSampleBtn").onclick=loadDashSample;
   $("dismissOnboard").onclick=()=>{localStorage.setItem(onboardKey,"1");$("onboardTip").hidden=true};
   $("sampleBatchInfo").onclick=()=>openModal("<h2>50-student sample batch</h2>"+
     "<p>Download <b>ExamVision_50_Student_Test_Batch.zip</b> from the repository <code>samples/</code> folder, extract it, "+
@@ -642,7 +757,7 @@ function initV3(){
   $("copySummaryBtn").onclick=async()=>{
     const st=stats(saved);
     const text=st?$("exam").value+" — "+saved.length+" student(s), average "+st.average.toFixed(1)+
-      "%, pass "+st.passPct.toFixed(1)+"%, highest "+st.highest.toFixed(1)+"% (ExamVision v4.1)"
+      "%, pass "+st.passPct.toFixed(1)+"%, highest "+st.highest.toFixed(1)+"% (ExamVision v4.2)"
       :"No saved results yet.";
     try{await navigator.clipboard.writeText(text);toast("Summary copied to clipboard","success")}
     catch{const ta=document.createElement("textarea");ta.value=text;document.body.append(ta);

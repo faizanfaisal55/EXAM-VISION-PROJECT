@@ -42,7 +42,7 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(r["counts"]["blank"]+r["counts"]["review"]+r["counts"]["multiple"],0)
     def test_meta_endpoint(self):
         meta=json.load(self.get("/api/meta"))
-        self.assertEqual(meta["version"],"4.1.0")
+        self.assertEqual(meta["version"],"4.2.0")
         self.assertEqual(meta["default_pass_percentage"],33.0)
         self.assertEqual(meta["grade_bands"][0],{"minimum":90,"grade":"A+"})
         self.assertEqual(meta["max_batch"],100)
@@ -57,7 +57,7 @@ class HTTPTests(unittest.TestCase):
     def test_board_ui_present(self):
         html=self.get("/").read()
         for marker in [b"Board / Institution name",b"Exam centre code",b"Pass percentage",
-                       b"Gazette / Merit list",b"Grade distribution",b"v4.1",
+                       b"Gazette / Merit list",b"Grade distribution",b"v4.2",
                        b"Dashboard",b"Student roster",b"Exam profile",b"Create key manually",
                        b"Position holders",b"Settings",b"manifest.webmanifest",b"app-v3.js"]:
             self.assertIn(marker,html)

@@ -525,3 +525,43 @@ body.rtl input[type=number],body.rtl input[type=file]{direction:ltr;text-align:l
 .digit-chip figcaption small{color:#7a8a9c;font-weight:600}
 .digit-chip.review img{border-color:#e0a100;box-shadow:0 0 0 2px #fff1d8}
 @media print{.identity-note{break-inside:avoid}}
+
+/* ===== ExamVision v4.2: dashboard overhaul ===== */
+.greetingbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:16px 20px;margin-bottom:16px;border:1px solid var(--line);border-radius:16px;
+  background:linear-gradient(120deg,rgba(201,162,39,.14),transparent 55%),var(--paper,#fff)}
+.greetingbar h2{margin:0;font-size:22px}
+.greetingbar p{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+.dashrow{margin-top:18px}
+.dashsubhead{margin:18px 0 10px;font-size:15px}
+.reviewpanel .pill.review{font-size:13px;padding:4px 12px}
+button.recentitem{width:100%;text-align:left;font:inherit;cursor:pointer;background:var(--paper,#fff);color:inherit}
+.reviewitem{border-color:rgba(224,161,0,.55)}
+.emptystate.allclear{border-style:solid;border-color:rgba(17,122,77,.4);color:var(--green,#117a4d);font-weight:700}
+.dash-empty-btn{margin-top:12px}
+.dashbar{grid-template-columns:minmax(90px,170px) 1fr 110px;padding:7px 6px}
+.dashbarlabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.dashbar .tag small{color:var(--muted);font-weight:600}
+.healthgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.healthitem{border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.healthitem small{display:block;color:var(--muted);font-weight:700;letter-spacing:.3px;margin-bottom:4px}
+.healthitem strong{font-size:14.5px;overflow-wrap:anywhere}
+.healthstorage .storagebar{margin-top:8px}
+.recentmeta{white-space:nowrap}
+.brand small{white-space:nowrap;font-size:10px}
+@media(max-width:1050px){.healthgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:860px){
+  .quickgrid{grid-template-columns:repeat(2,1fr);gap:9px}
+  .quick{padding:12px}
+  .quick small{display:none}
+  .greetingbar{padding:14px 16px}
+  .greetingbar h2{font-size:19px}
+  .dashbar{grid-template-columns:minmax(70px,110px) 1fr 86px}
+  .recentitem{flex-wrap:wrap}
+  .hero .actions .button{flex:1 1 44%;justify-content:center;text-align:center}
+}
+@media(max-width:480px){.healthgrid{grid-template-columns:1fr 1fr;gap:8px}
+  .healthitem{padding:10px}.healthitem strong{font-size:13px}}
+body.rtl .greetingbar,body.rtl .dashbar,body.rtl .healthitem{text-align:right}
+body.rtl button.recentitem{text-align:right}
+@media print{.greetingbar{display:none!important}}

@@ -4,6 +4,26 @@ All notable changes to ExamVision are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [4.2.0] — 2027-01-01
+
+Dashboard overhaul ("dashboard ko sahi kro").
+
+### Added
+- Greeting header (Assalam-o-Alaikum, date, current exam profile) with a
+  one-click sample dashboard data loader.
+- Review queue card: ambiguous/multiple bubbles and low-confidence OCR
+  rolls, click-through to the student detail view, "all clear" state.
+- Class performance trend and subject-wise comparison charts.
+- Top students, needs-attention list, recent activity timeline and a
+  system health card (engine, identity sources, OCR confidence, storage).
+- Urdu translations for all new dashboard strings.
+
+### Fixed
+- Recent results now sort newest-first by date (previously storage order).
+- Dashboard empty states are no longer dead ends; they offer sample data.
+- Mobile dashboard: compact two-column quick actions, wrapping recent
+  items and full-width hero buttons; sidebar subtitle no longer wraps.
+
 ## [4.1.0] — 2026-12-31
 
 Handwritten roll-number OCR.

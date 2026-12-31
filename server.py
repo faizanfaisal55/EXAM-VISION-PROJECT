@@ -1,4 +1,4 @@
-"""ExamVision v4.1 local server. Run: python server.py. No cloud API or database required."""
+"""ExamVision v4.2 local server. Run: python server.py. No cloud API or database required."""
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json, urllib.parse, webbrowser, threading, argparse, mimetypes
