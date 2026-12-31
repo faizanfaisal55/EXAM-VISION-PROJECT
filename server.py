@@ -1,4 +1,4 @@
-"""ExamVision v4.0 local server. Run: python server.py. No cloud API or database required."""
+"""ExamVision v4.1 local server. Run: python server.py. No cloud API or database required."""
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json, urllib.parse, webbrowser, threading, argparse, mimetypes
@@ -24,13 +24,13 @@ class Handler(BaseHTTPRequestHandler):
             if url.path=="/api/template":
                 n=int(q.get("n",[20])[0]); choices=int(q.get("choices",[4])[0]);title=q.get("title",["Computer Vision Exam"])[0];fmt=q.get("format",["pdf"])[0].lower()
                 if fmt not in ("png","pdf"):raise ValueError("Unsupported format.")
-                self.send_data(vision.sheet_bytes(n,choices,title,fmt.upper(),name=q.get("name",[""])[0][:60],student_id=q.get("student_id",[""])[0][:30],qr=q.get("qr",["0"])[0] in ("1","true","yes")),"application/pdf" if fmt=="pdf" else "image/png",extra={"Content-Disposition":f'attachment; filename="ExamVision_Answer_Sheet.{fmt}"'})
+                self.send_data(vision.sheet_bytes(n,choices,title,fmt.upper(),name=q.get("name",[""])[0][:60],student_id=q.get("student_id",[""])[0][:30],qr=q.get("qr",["0"])[0] in ("1","true","yes"),roll_boxes=int(q.get("roll_boxes",[vision.ROLL_BOXES_DEFAULT])[0])),"application/pdf" if fmt=="pdf" else "image/png",extra={"Content-Disposition":f'attachment; filename="ExamVision_Answer_Sheet.{fmt}"'})
             elif url.path=="/api/meta":
                 self.json({"name":"ExamVision","version":vision.VERSION,
                            "default_pass_percentage":vision.DEFAULT_PASS_PERCENTAGE,
                            "grade_bands":[{"minimum":m,"grade":g} for m,g in vision.GRADE_BANDS],
                            "max_batch":100,"questions":[5,50],"choices":[4,5],
-                           "features":["camera-scan","qr-identity","urdu-ui","multi-subject-dmc","gazette","analytics"]})
+                           "features":["camera-scan","qr-identity","handwritten-roll-ocr","urdu-ui","multi-subject-dmc","gazette","analytics"]})
             elif url.path=="/api/demo":
                 im=vision.sheet(20,4,"Computer Vision • Sample Exam",DEMO_ANS,"Demo Student","BAI-001")
                 self.json({"image":vision.encode(cv2.cvtColor(np.asarray(im),cv2.COLOR_RGB2BGR)),"key":DEMO_KEY,"name":"Demo Student","student_id":"BAI-001"})

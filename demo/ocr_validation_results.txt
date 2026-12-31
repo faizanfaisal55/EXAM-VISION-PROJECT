@@ -1,0 +1,17 @@
+ExamVision handwritten roll OCR — synthetic held-out validation
+Sheets: 72 (6-digit rolls, held-out fonts/styles, full evaluate pipeline)
+
+clean        digit 72/72 = 100.0%   full-roll 12/12 = 100.0%
+perspective  digit 72/72 = 100.0%   full-roll 12/12 = 100.0%
+blur         digit 71/72 = 98.6%   full-roll 11/12 = 91.7%
+shadow       digit 71/72 = 98.6%   full-roll 11/12 = 91.7%
+noise+jpeg   digit 71/72 = 98.6%   full-roll 11/12 = 91.7%
+desk-photo   digit 65/72 = 90.3%   full-roll 10/12 = 83.3%
+
+OVERALL      digit 422/432 = 97.69%   full-roll 67/72 = 93.1%
+Sheets flagged needs_review: 20/72 (of 5 wrong rolls, 4 were flagged)
+Mean roll confidence: 0.895
+Top confusions (expected->read): 8->? x2, 6->0 x1, 2->7 x1, 3->8 x1, 4->7 x1, 5->? x1, 2->? x1, 9->? x1
+
+Note: synthetic held-out digits are a proxy for real handwriting.
+A physical print + hand-fill + phone-photo test is still required.

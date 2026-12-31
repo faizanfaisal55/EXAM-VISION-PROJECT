@@ -111,7 +111,11 @@ function renderQueue(){
     const b=document.createElement("input");b.placeholder="Student ID (optional)";b.value=item.student_id;b.setAttribute("aria-label","Student ID");b.oninput=()=>item.student_id=b.value;fields.append(a,b);
     const state=document.createElement("span");state.className="queue-state";state.dataset.state=item.state;state.textContent=({ready:"Ready",running:"Reading",done:"Graded",error:"Failed"})[item.state]||"Ready";state.title=item.error||"";item.stateEl=state;
     const remove=document.createElement("button");remove.textContent="×";remove.title="Remove";remove.onclick=()=>{if(!busy){queue.splice(i,1);renderQueue()}};
-    row.append(name,fields,state,remove);$("queue").append(row)
+    row.append(name,fields);
+    if(item.identitySource){const badge=document.createElement("span");badge.className="pill "+(item.identitySource==="ocr"?"review":"pass");
+      badge.textContent=item.identitySource==="qr"?"QR identity":item.identitySource==="ocr"?("OCR roll"+(item.identityConfidence!=null?" · "+Math.round(item.identityConfidence*100)+"%":"")):"Manual ID";
+      row.append(badge)}
+    row.append(state,remove);$("queue").append(row)
   });
   $("queueCount").textContent=queue.length+" / "+MAX_BATCH+" sheets";$("clearQueue").hidden=!queue.length;$("previewBox").hidden=!queue.length;
   if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}
@@ -152,7 +156,16 @@ async function grade(){
       try{
         const image=item.source?await readFile(item.source):item.image;
         const data=await ExamVision.evaluate({...s,image});
-        const record=ensureFields({...data,uid:globalThis.crypto?.randomUUID?.()||Date.now()+"-"+i,name:(data.identity&&data.identity.name)||item.name||"Unnamed student",student_id:(data.identity&&data.identity.student_id)||item.student_id,exam:s.exam,points:s.points,penalty:s.penalty,choices:s.choices,key:s.key,board:s.board,session:s.session,year:s.year,class_level:s.class_level,subject:s.subject,centre_code:s.centre_code,date:new Date().toISOString(),saved:false});
+        /* QR/OCR identity wins over manual entry; OCR roll is matched to
+           the roster to auto-fill the student's name. */
+        let rosterName="";
+        if(data.identity&&data.identity.student_id&&!data.identity.name){
+          try{const roster=JSON.parse(localStorage.getItem("examvision-roster-v3")||"[]");
+            rosterName=(roster.find(x=>String(x.roll)===String(data.identity.student_id))||{}).name||""}catch{}
+        }
+        item.identitySource=data.identity?data.identity.source:(item.student_id?"manual":null);
+        item.identityConfidence=data.identity?data.identity.confidence:null;
+        const record=ensureFields({...data,uid:globalThis.crypto?.randomUUID?.()||Date.now()+"-"+i,name:(data.identity&&data.identity.name)||rosterName||item.name||"Unnamed student",student_id:(data.identity&&data.identity.student_id)||item.student_id,exam:s.exam,points:s.points,penalty:s.penalty,choices:s.choices,key:s.key,board:s.board,session:s.session,year:s.year,class_level:s.class_level,subject:s.subject,centre_code:s.centre_code,date:new Date().toISOString(),saved:false});
         batchResults.push(record);success++;markQueue(item,"done");
       }catch(e){const reason=e?.message||"Unable to read sheet";errors.push(item.file+": "+reason);markQueue(item,"error",reason)}
       done++;progress(total,done,success,errors.length,"Evaluating sheets");await yieldUI()
@@ -169,7 +182,25 @@ async function grade(){
 }
 function recalc(){const c={correct:0,incorrect:0,blank:0,multiple:0,review:0};result.rows.forEach(r=>c[r.status]++);result.counts=c;result.score=Math.round((c.correct*result.points-c.incorrect*result.penalty)*1000)/1000;result.percentage=Math.round(10000*result.score/result.maximum)/100;result.grade=gradeFor(result.percentage);result.passed=result.percentage>=(result.pass_percentage??33);result.status=result.passed?"Pass":"Fail";if(batchResults.length>1)merit(batchResults)}
 function renderMetrics(){ensureFields(result);const c=result.counts;const cards=[["Obtained marks",result.score+" / "+result.maximum,""],["Percentage",result.percentage+"%",""],["Grade",result.grade,"grade"],["Result",result.status,result.passed?"pass":"fail"],["Merit position",batchResults.length>1&&result.position?result.position+" of "+batchResults.length:"—",""],["Correct",c.correct,""],["Incorrect",c.incorrect,""],["Blank / Review",c.blank+" / "+(c.multiple+c.review),""]];$("resultMetrics").innerHTML=cards.map(([k,v,cls])=>'<div class="metric '+cls+'"><small>'+k+'</small><strong>'+v+'</strong></div>').join("");$("reviewNote").textContent=(c.multiple+c.review)+" item(s) require verification. Blank and ambiguous marks receive zero by default. Pass mark: "+result.pass_percentage+"%. Manual changes affect scoring, grade and merit position, not the original CV overlay."}
-function renderResult(){$("result").hidden=false;$("exportBatch").hidden=batchResults.length<2;$("exportMerit").hidden=batchResults.length<2;{const b=recordBoard(result);$("rcBoard").textContent=b.board;$("rcSub").textContent=boardLine(b);$("rcCentre").textContent=b.centre_code?"Centre: "+b.centre_code:"";$("rcStudent").innerHTML="<b>"+escapeHTML(result.name)+"</b>"+(result.student_id?" · Roll No: <b>"+escapeHTML(result.student_id)+"</b>":"")+" · "+escapeHTML(result.exam)+(batchResults.length>1&&result.position?" · Merit position <b>"+result.position+"</b> of "+batchResults.length:"")}$("resultName").textContent=result.name+(result.student_id?" · "+result.student_id:"")+" · "+result.exam;$("saveBtn").textContent=result.saved?"Update saved result":"Save result";renderMetrics();$("resultRows").replaceChildren();for(const r of result.rows){const tr=document.createElement("tr");const select=document.createElement("select");select.setAttribute("aria-label","Review question "+r.question);const opts=[["auto","Auto"],["","Blank"],...letters.slice(0,result.choices).split("").map(x=>[x,x])];for(const [v,l] of opts){const o=document.createElement("option");o.value=v;o.textContent=l;select.append(o)}if(!r.original)r.original={answer:r.answer,status:r.status};select.value=r.override===undefined?"auto":r.override;const answer=document.createElement("td");answer.textContent=r.answer||"—";answer.title="Fill density: "+r.densities.join(", ");const status=document.createElement("td");const pill=document.createElement("span");const update=()=>{pill.className="pill "+r.status;pill.textContent=r.status+(r.override!==undefined?" *":"");answer.textContent=r.answer||"—"};update();status.append(pill);select.onchange=()=>{if(select.value==="auto"){r.answer=r.original.answer;r.status=r.original.status;delete r.override}else{r.override=select.value;r.answer=select.value;r.status=r.answer?(r.answer===r.key?"correct":"incorrect"):"blank"}update();recalc();renderMetrics()};const q=document.createElement("td");q.textContent=r.question;const k=document.createElement("td");k.textContent=r.key;const last=document.createElement("td");last.append(select);tr.append(q,answer,k,status,last);$("resultRows").append(tr)}showImage("graded")}
+function renderIdentityNote(){
+  const note=$("identityNote");if(!note)return;
+  const id=result.identity,ocr=result.roll_ocr;
+  if(!id&&!ocr){note.hidden=true;note.innerHTML="";return}
+  let html="";
+  if(id&&id.source==="qr")html='<span class="pill pass">QR identity</span> <b>'+escapeHTML(id.name||result.name)+"</b> · Roll <b>"+escapeHTML(id.student_id)+"</b>";
+  else if(id&&id.source==="ocr")html='<span class="pill review">Handwritten OCR</span> Roll <b>'+escapeHTML(id.student_id)+"</b> · confidence <b>"+Math.round((id.confidence||0)*100)+"%</b>"+(id.needs_review?' <span class="pill fail">Needs review — verify roll number</span>':"");
+  else if(result.student_id)html='<span class="pill grade">Manual ID</span> Roll <b>'+escapeHTML(result.student_id)+"</b>";
+  if(ocr&&ocr.digits&&ocr.digits.some(d=>!d.blank)){
+    html+='<div class="digit-strip">'+ocr.digits.map(d=>
+      '<figure class="digit-chip'+(d.needs_review?" review":"")+'">'+
+      (d.thumbnail?'<img alt="Roll digit '+(d.digit||"blank")+'" src="'+d.thumbnail+'">':"")+
+      "<figcaption>"+(d.blank?"—":escapeHTML(d.digit))+
+      (d.blank?"":" <small>"+Math.round(d.confidence*100)+"%</small>")+"</figcaption></figure>").join("")+"</div>";
+    if(id&&id.source==="qr")html+='<p class="hint">QR identity takes priority; handwritten roll read as <b>'+escapeHTML(ocr.roll||"—")+"</b>.</p>";
+  }
+  note.innerHTML=html;note.hidden=!html;
+}
+function renderResult(){$("result").hidden=false;renderIdentityNote();$("exportBatch").hidden=batchResults.length<2;$("exportMerit").hidden=batchResults.length<2;{const b=recordBoard(result);$("rcBoard").textContent=b.board;$("rcSub").textContent=boardLine(b);$("rcCentre").textContent=b.centre_code?"Centre: "+b.centre_code:"";$("rcStudent").innerHTML="<b>"+escapeHTML(result.name)+"</b>"+(result.student_id?" · Roll No: <b>"+escapeHTML(result.student_id)+"</b>":"")+" · "+escapeHTML(result.exam)+(batchResults.length>1&&result.position?" · Merit position <b>"+result.position+"</b> of "+batchResults.length:"")}$("resultName").textContent=result.name+(result.student_id?" · "+result.student_id:"")+" · "+result.exam;$("saveBtn").textContent=result.saved?"Update saved result":"Save result";renderMetrics();$("resultRows").replaceChildren();for(const r of result.rows){const tr=document.createElement("tr");const select=document.createElement("select");select.setAttribute("aria-label","Review question "+r.question);const opts=[["auto","Auto"],["","Blank"],...letters.slice(0,result.choices).split("").map(x=>[x,x])];for(const [v,l] of opts){const o=document.createElement("option");o.value=v;o.textContent=l;select.append(o)}if(!r.original)r.original={answer:r.answer,status:r.status};select.value=r.override===undefined?"auto":r.override;const answer=document.createElement("td");answer.textContent=r.answer||"—";answer.title="Fill density: "+r.densities.join(", ");const status=document.createElement("td");const pill=document.createElement("span");const update=()=>{pill.className="pill "+r.status;pill.textContent=r.status+(r.override!==undefined?" *":"");answer.textContent=r.answer||"—"};update();status.append(pill);select.onchange=()=>{if(select.value==="auto"){r.answer=r.original.answer;r.status=r.original.status;delete r.override}else{r.override=select.value;r.answer=select.value;r.status=r.answer?(r.answer===r.key?"correct":"incorrect"):"blank"}update();recalc();renderMetrics()};const q=document.createElement("td");q.textContent=r.question;const k=document.createElement("td");k.textContent=r.key;const last=document.createElement("td");last.append(select);tr.append(q,answer,k,status,last);$("resultRows").append(tr)}showImage("graded")}
 function showImage(type){if(!result)return;document.querySelectorAll("#imageTabs button").forEach(x=>x.classList.toggle("selected",x.dataset.img===type));$("resultImage").src=result.images[type]}
 document.querySelectorAll("#imageTabs button").forEach(x=>x.onclick=()=>showImage(x.dataset.img));
 function persistResult(notify=true){if(!result)return;const item={...result,saved:true};delete item.images;const next=[...saved.filter(x=>x.uid!==item.uid),item];try{localStorage.setItem(storage,JSON.stringify(next));saved=next;result.saved=true;$("saveBtn").textContent="Update saved result";renderDashboard();if(notify)setStatus("Result saved locally.")}catch{setStatus("Storage unavailable or full. Export existing results before clearing.",true)}}

@@ -1,4 +1,4 @@
-# ExamVision v4.0 — Project Report
+# ExamVision v4.1 — Project Report
 **Board Examination Assessment System — Computer Vision-Based Automated Answer Sheet Evaluation**  
 Course: Computer Vision | Capital University of Science and Technology (CUST)  
 Student: Muhammad Faizan | Registration: BAI241026
@@ -163,3 +163,42 @@ aggregation is implemented identically in Python and JavaScript and unit
 tested. Automated tests: 28 passing, including QR round-trip identity,
 no-QR regression and DMC aggregation. Real-camera behaviour and physical
 print-and-photograph validation remain the final manual checks.
+
+## Update v4.1: handwritten roll-number OCR
+
+Version 4.1 reads the student's roll number from handwriting, closing the
+identity loop for plain (non-QR) sheets. Generated templates print a row of
+digit boxes (4–8, default 6) in the header; the student writes one digit per
+box. After the usual marker registration and perspective warp, each box is
+cropped at fixed sheet coordinates and processed by a classical pipeline:
+(1) Otsu thresholding, capped relative to paper brightness so faint pencil
+still registers while blank boxes (low contrast / low ink ratio) are
+detected as empty; (2) connected-component cleanup removing specks and
+box-border remnants; (3) ink bounding-box extraction, square padding,
+resize to 20×20 and centroid centering — making the feature invariant to
+digit position and size inside the box; (4) distance-weighted k-nearest
+neighbours (k=5) over 400 prototype feature vectors (40 per digit). The
+prototypes are synthetic: handwriting-style stroke templates (multiple
+variants per digit, e.g. crossed 7, open/closed 4) plus several system
+fonts, augmented with rotation, slant, thickness, jitter, blur, downscale
+and JPEG artifacts, reduced by greedy farthest-point selection and embedded
+4-bit-packed (~107 KB) in both the Python and browser engines — no external
+dataset, ML API or network call. Confidence is the winning digit's share of
+the distance-weighted vote; digits under 60% are flagged for teacher review
+with cropped thumbnails, so the system never silently trusts a doubtful
+reading. Identity resolution is QR code first, then handwritten OCR
+(matched against the roster to auto-fill the name), then filename/manual
+entry; sheets without digit boxes return no OCR result and grade exactly as
+before (regression-tested).
+
+Validation (`tests/ocr_validation.py`): 72 synthetic sheets whose digits use
+fonts/styles held out of prototype training, degraded by perspective warp,
+blur, shadow gradient, noise+JPEG and a simulated desk photo, read through
+the full grading pipeline: 97.7% digit accuracy and 93.1%
+full 6-digit roll accuracy (per-condition table in
+`demo/ocr_validation_results.txt`). This is a synthetic proxy: real
+handwriting varies more than the generator, so a physical
+print/hand-fill/phone-photo test remains required, and low-confidence
+flagging plus manual override are the safety net until then. Automated
+tests: 33 passing, including OCR known-roll, blank-box, old-sheet and
+QR-priority cases.

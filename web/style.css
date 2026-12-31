@@ -515,3 +515,13 @@ body.rtl input[type=number],body.rtl input[type=file]{direction:ltr;text-align:l
 #dmc .gazette-table td:nth-child(4){font-size:12px;line-height:1.5}
 #dmc .pill{white-space:nowrap}
 .bottomnav button{flex:1 1 0;min-width:0;padding-left:2px;padding-right:2px;font-size:11px}
+
+/* ===== ExamVision v4.1: handwritten roll OCR ===== */
+.identity-note{margin:12px 0;padding:12px 14px;border:1px solid var(--border,#d8e0ea);border-radius:12px;background:var(--surface,#fff)}
+.digit-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.digit-chip{margin:0;text-align:center}
+.digit-chip img{width:46px;height:44px;object-fit:cover;border:1px solid #b9c4d4;border-radius:6px;background:#fff}
+.digit-chip figcaption{font-weight:800;font-size:14px}
+.digit-chip figcaption small{color:#7a8a9c;font-weight:600}
+.digit-chip.review img{border-color:#e0a100;box-shadow:0 0 0 2px #fff1d8}
+@media print{.identity-note{break-inside:avoid}}

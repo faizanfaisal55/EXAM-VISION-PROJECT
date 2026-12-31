@@ -1,9 +1,9 @@
 "use strict";
-/* ExamVision v4.0 layer: camera live scan, QR student identity,
-   Urdu/English i18n with RTL, multi-subject DMC.
+/* ExamVision v4.1 layer: camera live scan, QR student identity,
+   handwritten roll OCR controls, Urdu/English i18n with RTL, multi-subject DMC.
    Loaded after app-v3.js; wraps earlier functions without breaking them. */
 (function(){
-const V4_VERSION="4.0.0";
+const V4_VERSION="4.1.0";
 const langKey="examvision-lang-v4", rosterKey="examvision-roster-v3";
 let lang=localStorage.getItem(langKey)==="ur"?"ur":"en";
 const toast=(m,t)=>window.ExamVisionV3?ExamVisionV3.toast(m,t):console.log(m);
@@ -14,10 +14,10 @@ const UR={
 "Dashboard":"ڈیش بورڈ","Grade sheets":"پرچے چیک کریں","Student roster":"طلبہ کی فہرست",
 "Sheet designer":"شیٹ ڈیزائنر","Results & analytics":"نتائج و تجزیہ","Gazette / Merit list":"گزٹ / میرٹ لسٹ",
 "DMC (All subjects)":"ڈی ایم سی (تمام مضامین)","Guide & CV pipeline":"رہنمائی و سی وی نظام","Settings":"ترتیبات",
-"EXAMINATION WING":"شعبہ امتحانات","Board Assessment System · v4.0":"بورڈ اسیسمنٹ سسٹم · v4.0",
+"EXAMINATION WING":"شعبہ امتحانات","Board Assessment System · v4.1":"بورڈ اسیسمنٹ سسٹم · v4.1",
 "Secure local processing":"محفوظ مقامی پروسیسنگ","Images never leave this device":"تصاویر اس آلے سے باہر نہیں جاتیں",
 "Run sample demo":"نمونہ ڈیمو چلائیں","▷ Run sample demo":"▷ نمونہ ڈیمو چلائیں",
-"EXAMVISION v4.0 / BOARD EXAMINATION SYSTEM":"ایگزام وژن v4.0 / بورڈ امتحانی نظام",
+"EXAMVISION v4.1 / BOARD EXAMINATION SYSTEM":"ایگزام وژن v4.1 / بورڈ امتحانی نظام",
 "Your examination control room: evaluations, merit, analytics and tools at a glance.":"آپ کا امتحانی کنٹرول روم: جانچ، میرٹ، تجزیہ اور اوزار ایک نظر میں۔",
 "Grade answer sheets":"جوابی شیٹس چیک کریں",
 "Board-grade OMR evaluation: verified marking, grades, merit positions and gazette reporting.":"بورڈ معیار کی او ایم آر جانچ: تصدیق شدہ مارکنگ، گریڈ، میرٹ پوزیشن اور گزٹ رپورٹ۔",
@@ -29,7 +29,7 @@ const UR={
 "Theme, animations, defaults, backup and data management.":"تھیم، اینیمیشن، ڈیفالٹ، بیک اپ اور ڈیٹا انتظام۔",
 "Detailed Marks Certificate (DMC)":"تفصیلی نمبر سرٹیفکیٹ (ڈی ایم سی)",
 "All subjects combined per student, ranked by grand total. Results are matched by roll number.":"ہر طالب علم کے تمام مضامین یکجا، مجموعی نمبروں کے مطابق درجہ بندی۔ نتائج رول نمبر سے ملائے جاتے ہیں۔",
-"Welcome to ExamVision v4.0 👋":"ایگزام وژن v4.0 میں خوش آمدید 👋","Got it":"سمجھ گیا",
+"Welcome to ExamVision v4.1 👋":"ایگزام وژن v4.1 میں خوش آمدید 👋","Got it":"سمجھ گیا",
 "BOARD EXAMINATION ASSESSMENT SYSTEM":"بورڈ امتحانی اسیسمنٹ سسٹم",
 "Grade a full class in minutes,":"پوری کلاس چند منٹوں میں چیک کریں،",
 "publish the gazette the same day.":"اور اسی دن گزٹ شائع کریں۔",
@@ -87,6 +87,11 @@ const UR={
 "Exam title":"امتحان کا عنوان","Download PDF":"PDF ڈاؤن لوڈ کریں","Download PNG":"PNG ڈاؤن لوڈ کریں",
 "Blank copies to print":"چھاپنے کے لیے خالی نقول","Print blank sheets":"خالی شیٹس چھاپیں",
 "Embed student QR code (auto-identification)":"طالب علم کا QR کوڈ شامل کریں (خودکار شناخت)",
+"Handwritten roll number boxes (OCR)":"ہاتھ سے لکھے رول نمبر کے خانے (OCR)",
+"Roll digits (boxes)":"رول کے ہندسے (خانے)",
+"Students write one digit per box; ExamVision reads it by OCR when no QR is present.":"طلبہ ہر خانے میں ایک ہندسہ لکھیں؛ QR نہ ہو تو ایگزام وژن OCR سے پڑھ لے گا۔",
+"Handwritten roll OCR":"ہاتھ سے لکھا رول OCR","Handwritten OCR":"ہاتھ سے لکھا OCR",
+"QR identity":"QR شناخت","Manual ID":"دستی شناخت","Needs review — verify roll number":"جائزہ درکار — رول نمبر کی تصدیق کریں",
 "Preview student (from roster)":"پیش منظر طالب علم (فہرست سے)","— Sample student —":"— نمونہ طالب علم —",
 "⬇ Per-student QR sheets (PDF)":"⬇ فی طالب علم QR شیٹس (PDF)","Sheet preview":"شیٹ پیش منظر",
 "Saved evaluations":"محفوظ جانچیں","Results remain in this browser on this device.":"نتائج اس آلے کے براؤزر میں رہتے ہیں۔",
@@ -110,7 +115,7 @@ const UR={
 "Print all DMCs":"تمام ڈی ایم سی چھاپیں","Subjects":"مضامین","Grand total":"مجموعی کل","Result":"نتیجہ",
 "How ExamVision works":"ایگزام وژن کیسے کام کرتا ہے","Teacher guide — step by step":"استاد رہنما — مرحلہ وار",
 "Keyboard shortcuts":"کی بورڈ شارٹ کٹس","Scope and limitations":"دائرہ کار اور حدود",
-"What is new in v4.0":"v4.0 میں نیا کیا ہے","Camera live scan":"کیمرہ لائیو اسکین",
+"What is new in v4.1":"v4.1 میں نیا کیا ہے","Camera live scan":"کیمرہ لائیو اسکین",
 "QR student identity":"QR طالب علم شناخت","Urdu / English interface":"اردو / انگریزی انٹرفیس",
 "Multi-subject DMC":"کثیر المضامین ڈی ایم سی",
 "Appearance & behaviour":"ظاہری شکل و رویہ","Language / زبان":"زبان / Language","Theme":"تھیم",
@@ -125,7 +130,7 @@ const UR={
 "Markers detected — hold steady…":"نشان مل گئے — ثابت رکھیں…",
 "Camera unavailable":"کیمرہ دستیاب نہیں",
 "Print DMC":"ڈی ایم سی چھاپیں","Subject-wise marks":"مضمون وار نمبر",
-"ExamVision v4.0 · Board Examination Assessment System · Computer Vision-Based Automated Answer Sheet Evaluation":"ایگزام وژن v4.0 · بورڈ امتحانی اسیسمنٹ سسٹم · کمپیوٹر وژن پر مبنی خودکار جوابی شیٹ جانچ"
+"ExamVision v4.1 · Board Examination Assessment System · Computer Vision-Based Automated Answer Sheet Evaluation":"ایگزام وژن v4.1 · بورڈ امتحانی اسیسمنٹ سسٹم · کمپیوٹر وژن پر مبنی خودکار جوابی شیٹ جانچ"
 };
 const originals=new WeakMap();
 function translateNode(root){
@@ -342,19 +347,24 @@ function populateTemplateStudents(){
   sel.value=current;
 }
 const v3refreshTemplate=refreshTemplate;
+function templateRollBoxes(){
+  return $("templateRollBoxes")?.checked?Number($("templateRollLength")?.value||6):0;
+}
 refreshTemplate=function(){
   populateTemplateStudents();
-  const student=templateStudent(),qr=$("templateQr")?.checked;
+  const student=templateStudent(),qr=$("templateQr")?.checked,rollBoxes=templateRollBoxes();
   $("templateSummary").textContent=boardInfo().board+" · "+boardLine(boardInfo())+" — "+
     $("count").value+" questions · "+$("choices").value+" choices each · 4 registration markers"+
-    (qr?" · QR identity: "+student.name+" ("+student.roll+")":"");
+    (qr?" · QR identity: "+student.name+" ("+student.roll+")":"")+
+    (rollBoxes?" · "+rollBoxes+" handwritten roll boxes (OCR)":"");
   $("sheetPreview").src=ExamVision.sheet(Number($("count").value),Number($("choices").value),
     $("templateTitle").value,null,qr?student.name:"",qr?student.roll:"",
-    {qr:!!qr,exam:$("templateTitle").value}).toDataURL("image/png");
+    {qr:!!qr,exam:$("templateTitle").value,rollBoxes}).toDataURL("image/png");
 };
 function templateOpts(){
   const student=templateStudent(),qr=$("templateQr")?.checked;
-  return {qr:!!qr,name:qr?student.name:"",id:qr?student.roll:"",exam:$("templateTitle").value};
+  return {qr:!!qr,name:qr?student.name:"",id:qr?student.roll:"",
+    exam:$("templateTitle").value,rollBoxes:templateRollBoxes()};
 }
 async function rosterSheetsPdf(){
   const roster=rosterList();
@@ -364,7 +374,8 @@ async function rosterSheetsPdf(){
   roster.forEach((s,i)=>{
     if(i)doc.addPage();
     const img=ExamVision.sheet(Number($("count").value),Number($("choices").value),
-      $("templateTitle").value,null,s.name,s.roll,{qr:true,exam:$("templateTitle").value});
+      $("templateTitle").value,null,s.name,s.roll,
+      {qr:true,exam:$("templateTitle").value,rollBoxes:templateRollBoxes()});
     doc.addImage(img.toDataURL("image/png"),"PNG",5,5,200,280);
   });
   doc.save("ExamVision_QR_Sheets_"+roster.length+"_students.pdf");
@@ -422,7 +433,7 @@ function dmcCardHTML(r,allSubjects){
     [["Grand total",r.obtained+" / "+r.total],["Percentage",r.percentage+"%"],
      ["Overall grade",r.grade],["Result",r.status]]
      .map(([k,v])=>'<div class="metric"><small>'+k+"</small><strong>"+v+"</strong></div>").join("")+
-    "</div><p class=\"hint\">Generated by ExamVision v4.0 · Verify ambiguous responses before official publication.</p></div>";
+    "</div><p class=\"hint\">Generated by ExamVision v4.1 · Verify ambiguous responses before official publication.</p></div>";
 }
 const dmcModalHost=document.createElement("div");
 dmcModalHost.id="dmcModalHost";dmcModalHost.hidden=true;document.body.append(dmcModalHost);
@@ -519,6 +530,8 @@ function initV4(){
     }
   });
   $("templateQr").onchange=refreshTemplate;
+  $("templateRollBoxes").onchange=refreshTemplate;
+  $("templateRollLength").onchange=refreshTemplate;
   $("templateStudent").onchange=refreshTemplate;
   $("rosterSheetsPdfBtn").onclick=rosterSheetsPdf;
   $("downloadPdf").onclick=()=>ExamVision.download(Number($("count").value),

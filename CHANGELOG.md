@@ -4,6 +4,36 @@ All notable changes to ExamVision are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [4.1.0] — 2026-12-31
+
+Handwritten roll-number OCR.
+
+### Added
+- **Digit boxes on generated sheets** (4–8, default 6, Sheet-designer toggle
+  + length selector, Urdu labels): header row clear of markers, layout bits,
+  QR block and bubbles; geometry shared by Python/JS templates.
+- **Handwritten roll OCR in both engines** (`vision.read_roll_number`,
+  browser `readRollNumber`): box-border detection (older sheets without
+  boxes return no OCR and grade identically), per-box crop, Otsu threshold
+  capped vs paper brightness, connected-component cleanup, blank-box
+  detection by ink ratio/contrast, 20×20 normalization with centroid
+  centering, distance-weighted k-NN (k=5) over 400 embedded synthetic
+  handwritten prototypes (40/digit, 4-bit packed, ~107 KB base64 per engine;
+  `tools/digit_synth.py` + `tools/build_digit_prototypes.py`). Per-digit
+  confidence + cropped thumbnails; <60% confidence flagged needs-review.
+- **Identity priority QR > OCR > filename/manual**; OCR roll matched to the
+  roster for name auto-fill; result detail and queue show identity source
+  (QR/OCR/manual) with confidence badge. QR payload exam field truncated so
+  long titles cannot make the code too dense to decode.
+- **Validation**: `tests/ocr_validation.py` — 72 synthetic sheets with
+  held-out fonts/styles and perspective/blur/shadow/noise+JPEG/desk-photo
+  degradations through the full pipeline: 97.7% digit accuracy,
+  93.1% full-roll accuracy (see `demo/ocr_validation_results.txt`).
+  Tests: 33 total (5 new OCR tests).
+
+### Changed
+- Version bumped to 4.1.0 across engines, API, UI, PWA cache and docs.
+
 ## [4.0.0] — 2026-12-31
 
 Camera scanning, QR identity, Urdu interface and multi-subject DMC.

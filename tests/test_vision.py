@@ -1,10 +1,22 @@
 import unittest,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 import vision,server,cv2,numpy as np
+from digit_synth import render_digit
 
-def get_sheet(n=20,c=4,answers=None):
-    return cv2.cvtColor(np.asarray(vision.sheet(n,c,answers=answers)),cv2.COLOR_RGB2BGR)
+def get_sheet(n=20,c=4,answers=None,**kw):
+    return cv2.cvtColor(np.asarray(vision.sheet(n,c,answers=answers,**kw)),cv2.COLOR_RGB2BGR)
+
+def write_roll(im,roll,seed=5,holdout=False):
+    """Paste synthetic handwritten digits into the roll boxes of a sheet."""
+    rng=np.random.default_rng(seed); out=im.copy()
+    for i,ch in enumerate(roll):
+        x,y,w,h=vision.roll_box_rect(i)
+        digit=cv2.resize(render_digit(int(ch),rng,holdout=holdout),(w-10,h-10))
+        patch=out[y+5:y+h-5,x+5:x+w-5]
+        out[y+5:y+h-5,x+5:x+w-5]=np.minimum(patch,cv2.cvtColor(digit,cv2.COLOR_GRAY2BGR))
+    return out
 
 class VisionTests(unittest.TestCase):
     def test_demo(self):
@@ -93,6 +105,46 @@ class VisionTests(unittest.TestCase):
         self.assertFalse(ali["all_subjects_passed"])  # Math 30% fails
         self.assertEqual(rows[0]["subject_count"],1)
         self.assertEqual(rows[0]["position"],1)
+    def test_handwritten_roll_ocr(self):
+        for roll,seed in [("104269",5),("778812",11),("305914",23)]:
+            im=write_roll(get_sheet(answers=server.DEMO_ANS),roll,seed=seed)
+            r=vision.evaluate(im,server.DEMO_KEY)
+            self.assertEqual(r["score"],16)
+            self.assertEqual(r["roll_ocr"]["roll"],roll)
+            self.assertEqual(r["identity"]["student_id"],roll)
+            self.assertEqual(r["identity"]["source"],"ocr")
+            self.assertGreater(r["roll_ocr"]["confidence"],0.6)
+            self.assertEqual(len(r["roll_ocr"]["digits"]),6)
+            self.assertTrue(all(d["thumbnail"].startswith("data:image") for d in r["roll_ocr"]["digits"]))
+    def test_roll_ocr_short_roll_and_blank_boxes(self):
+        im=write_roll(get_sheet(answers=server.DEMO_ANS),"1042",seed=7)
+        r=vision.evaluate(im,server.DEMO_KEY)
+        self.assertEqual(r["roll_ocr"]["roll"],"1042")   # trailing blanks trimmed
+        blank=vision.evaluate(get_sheet(answers=server.DEMO_ANS),server.DEMO_KEY)
+        self.assertEqual(blank["roll_ocr"]["roll"],"")
+        self.assertTrue(all(d["blank"] for d in blank["roll_ocr"]["digits"]))
+        self.assertIsNone(blank["identity"])
+        self.assertEqual(blank["score"],16)
+    def test_old_sheet_without_roll_boxes_unaffected(self):
+        r=vision.evaluate(get_sheet(answers=server.DEMO_ANS,roll_boxes=0),server.DEMO_KEY)
+        self.assertIsNone(r["roll_ocr"])
+        self.assertIsNone(r["identity"])
+        self.assertEqual(r["score"],16)
+    def test_qr_wins_over_handwritten_roll(self):
+        im=get_sheet(answers=server.DEMO_ANS,name="Ali Raza",student_id="1042",qr=True)
+        im=write_roll(im,"999999",seed=13)
+        r=vision.evaluate(im,server.DEMO_KEY)
+        self.assertEqual(r["identity"]["source"],"qr")
+        self.assertEqual(r["identity"]["student_id"],"1042")
+        self.assertEqual(r["roll_ocr"]["roll"],"999999")  # OCR still reported
+    def test_roll_box_counts(self):
+        for count in (4,8):
+            im=write_roll(get_sheet(answers=server.DEMO_ANS,roll_boxes=count),
+                          "12345678"[:count],seed=17)
+            r=vision.evaluate(im,server.DEMO_KEY)
+            self.assertEqual(r["roll_ocr"]["boxes"],count)
+            self.assertEqual(r["roll_ocr"]["roll"],"12345678"[:count])
+        with self.assertRaises(ValueError):vision.sheet(roll_boxes=3)
     def test_invalid_key(self):
         with self.assertRaises(ValueError):vision.evaluate(get_sheet(),['Z']*20)
 
