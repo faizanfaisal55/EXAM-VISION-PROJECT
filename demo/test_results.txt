@@ -1,0 +1,30 @@
+test_dashboard (test_http.HTTPTests.test_dashboard) ... 127.0.0.1 - - [31/Dec/2026 15:17:06] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 15:17:06] "GET /app.js HTTP/1.1" 200 -
+ok
+test_demo_api (test_http.HTTPTests.test_demo_api) ... 127.0.0.1 - - [31/Dec/2026 15:17:06] "GET /api/demo HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 15:17:08] "POST /api/grade HTTP/1.1" 200 -
+ok
+test_invalid (test_http.HTTPTests.test_invalid) ... 127.0.0.1 - - [31/Dec/2026 15:17:08] "POST /api/grade HTTP/1.1" 400 -
+ok
+test_template (test_http.HTTPTests.test_template) ... 127.0.0.1 - - [31/Dec/2026 15:17:08] "GET /api/template?n=20&choices=4&format=pdf HTTP/1.1" 200 -
+127.0.0.1 - - [31/Dec/2026 15:17:08] "GET /api/template?n=50&choices=5&format=png HTTP/1.1" 200 -
+ok
+test_blank (test_vision.VisionTests.test_blank) ... ok
+test_demo (test_vision.VisionTests.test_demo) ... ok
+test_five_options_max (test_vision.VisionTests.test_five_options_max) ... ok
+test_invalid_key (test_vision.VisionTests.test_invalid_key) ... ok
+test_negative_marking (test_vision.VisionTests.test_negative_marking) ... ok
+test_perspective (test_vision.VisionTests.test_perspective) ... ok
+test_rotation (test_vision.VisionTests.test_rotation) ... ok
+test_wrong_layout (test_vision.VisionTests.test_wrong_layout) ... ok
+test_wrong_template_configuration (test_vision.VisionTests.test_wrong_template_configuration) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 9.537s
+
+OK
+
+Browser integration checks (headless Chromium):
+PASS: demo grading, question-level manual review, saved result, history, CSV export,
+PDF template export, responsive mobile viewport, two-file batch upload and evaluation,
+batch result selection, and automatic batch result persistence.

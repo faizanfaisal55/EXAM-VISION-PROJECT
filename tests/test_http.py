@@ -1,0 +1,48 @@
+import sys,threading,unittest,json,urllib.request
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from server import Handler,ThreadingHTTPServer
+
+class HTTPTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+        cls.thread=threading.Thread(target=cls.server.serve_forever,daemon=True);cls.thread.start()
+        cls.url=f"http://127.0.0.1:{cls.server.server_port}"
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown();cls.server.server_close()
+    def get(self,path):return urllib.request.urlopen(self.url+path)
+    def test_dashboard(self):
+        self.assertIn(b"Grade answer sheets",self.get("/").read())
+        self.assertIn(b"function renderResult",self.get("/app.js").read())
+    def test_demo_api(self):
+        d=json.load(self.get("/api/demo"))
+        req=urllib.request.Request(self.url+"/api/grade",data=json.dumps({"image":d["image"],"key":d["key"],"choices":4}).encode(),headers={"Content-Type":"application/json"})
+        result=json.load(urllib.request.urlopen(req))
+        self.assertEqual(result["score"],16)
+        self.assertEqual(len(result["rows"]),20)
+        self.assertTrue(result["images"]["graded"].startswith("data:image/jpeg"))
+    def test_template(self):
+        self.assertTrue(self.get("/api/template?n=20&choices=4&format=pdf").read().startswith(b"%PDF"))
+        self.assertTrue(self.get("/api/template?n=50&choices=5&format=png").read().startswith(b"\x89PNG"))
+    def test_updated_ui_and_runtime(self):
+        html=self.get("/").read()
+        self.assertIn(b"Upload the correct answer key",html)
+        self.assertIn(b"100 student sheets",html)
+        self.assertIn(b"EXAMVISION_PYTHON=true",self.get("/runtime.js").read())
+        self.assertTrue(self.get("/samples/sample-answer-key.png").read().startswith(b"\x89PNG"))
+    def test_uploaded_key(self):
+        import base64
+        img=self.get("/samples/sample-answer-key.png").read()
+        data={"image":"data:image/png;base64,"+base64.b64encode(img).decode(),"key":["A"]*20,"choices":4}
+        request=urllib.request.Request(self.url+"/api/grade",data=json.dumps(data).encode(),headers={"Content-Type":"application/json"})
+        r=json.load(urllib.request.urlopen(request))
+        self.assertEqual([row["answer"] for row in r["rows"]],list("ABCD"*5))
+        self.assertEqual(r["counts"]["blank"]+r["counts"]["review"]+r["counts"]["multiple"],0)
+    def test_invalid(self):
+        req=urllib.request.Request(self.url+"/api/grade",data=b'{"image":"broken","key":["A"]}',headers={"Content-Type":"application/json"})
+        with self.assertRaises(urllib.error.HTTPError) as context:urllib.request.urlopen(req)
+        self.assertEqual(context.exception.code,400)
+
+if __name__=="__main__":unittest.main()

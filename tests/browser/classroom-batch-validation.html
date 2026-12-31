@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><title>ExamVision classroom batch test</title><h1>ExamVision classroom batch test</h1><pre id="log">Starting…</pre><iframe id="app" src="/" style="width:100%;height:700px;border:1px solid #ddd"></iframe><script>
+const log=document.getElementById('log');let output=[];const ok=(label,b)=>{output.push((b?'PASS ':'FAIL ')+label);log.textContent=output.join('\n');if(!b)throw Error(label)};const waitFor=async(fn,max=180000)=>{let t=Date.now();while(!fn()){if(Date.now()-t>max)throw Error("Timed out");await new Promise(r=>setTimeout(r,80))}};
+const fileFromCanvas=(c,name)=>new Promise(resolve=>c.toBlob(b=>resolve(new File([b],name,{type:b.type})),"image/png"));
+function selectFiles(w,el,files){const transfer=new w.DataTransfer();files.forEach(f=>transfer.items.add(f));el.files=transfer.files;el.dispatchEvent(new w.Event("change",{bubbles:true}));}
+document.getElementById("app").onload=async()=>{
+try{
+ const w=document.getElementById("app").contentWindow,d=w.document,$=id=>d.getElementById(id);
+ await waitFor(()=>w.ExamVision&&$("chooseKey"));
+ const expected=Array.from({length:20},(_,i)=>"ABCD"[i%4]);
+ ok("Evaluation locked before answer key upload",$("gradeBtn").disabled);
+ selectFiles(w,$("keyFile"),[new File(["1,A\n1,B"],"bad.csv",{type:"text/csv"})]);await waitFor(()=>$("keyStatus").classList.contains("error"));ok("Duplicate/malformed CSV rejected",$("keyStatus").classList.contains("error"));
+ const txt=expected.join(" ");selectFiles(w,$("keyFile"),[new File([txt],"key.txt",{type:"text/plain"})]);await waitFor(()=>$("keyStatus").textContent.includes("verified"));ok("TXT answer key imported",$("keyGrid").children.length===20);
+ const bad=await fileFromCanvas(w.ExamVision.sheet(20,4,"Blank Answer key"),"blank-key.png");selectFiles(w,$("keyFile"),[bad]);await waitFor(()=>$("keyStatus").classList.contains("error"));ok("Blank image key rejected",$("keyStatus").textContent.includes("exactly one"));
+ const keyFile=await fileFromCanvas(w.ExamVision.sheet(20,4,"Official QA key",expected),"official-key.png");
+ selectFiles(w,$("keyFile"),[keyFile]);await waitFor(()=>$("keyStatus").textContent.includes("verified"));ok("OMR image key detected",Array.from($("keyGrid").querySelectorAll("b")).map(x=>x.textContent).join("")===expected.join(""));
+ $("exam").value="QA classroom "+Date.now();
+ const files=[];for(let i=0;i<50;i++){let n=i%21;let a=expected.map((v,j)=>j<n?v:"ABCD"[("ABCD".indexOf(v)+1)%4]);files.push(await fileFromCanvas(w.ExamVision.sheet(20,4,"QA classroom exam",a,"Student "+(i+1),"QA-"+(i+1)),String(i+1).padStart(2,"0")+"-student.png"))}
+ selectFiles(w,$("files"),files);await waitFor(()=>$("queueCount").textContent.startsWith("50 /"));ok("50 student images selected in one upload",$("queue").children.length===50);
+ $("gradeBtn").click();
+ await waitFor(()=>$("batchLabel").textContent==="Batch complete");
+ ok("All 50 students evaluated",$("batchTally").textContent==="50 / 50"&&$("batchStats").textContent.includes("50 graded · 0 failed"));
+ ok("50 results selectable for individual review",$("batchSelect").options.length===50);
+ const expectedScores=Array.from({length:50},(_,i)=>i%21),scores=Array.from($("batchSelect").options).map(o=>Number(o.textContent.split(" · ").at(-1).split("/")[0]));
+ ok("All expected scores match",scores.every((x,i)=>x===expectedScores[i]));
+ ok("All 50 batch results saved to local history",JSON.parse(w.localStorage.getItem("examvision-results-v1")).filter(r=>r.exam===$("exam").value).length===50);
+ ok("Batch CSV export available",!$("exportBatch").hidden);
+ $("batchSelect").value="0";$("batchSelect").dispatchEvent(new w.Event("change"));ok("Individual result review selectable",$("resultMetrics").textContent.includes("0 / 20"));
+ $("choices").value="5";$("choices").dispatchEvent(new w.Event("change"));ok("Layout change invalidates key",$("gradeBtn").disabled&&$("keyStatus").textContent.includes("layout changed"));
+ output.push("DONE: all checks passed");log.textContent=output.join("\n");
+}catch(e){output.push("ERROR: "+e.message);log.textContent=output.join("\n")}};
+</script>

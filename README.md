@@ -47,7 +47,7 @@ The `web/` directory is a standalone static web application with its own bundled
 python -m http.server 8000 --directory web
 ```
 
-Open http://127.0.0.1:8000. In the static edition all image processing runs in the browser through OpenCV.js; no Python grading service is required. The first evaluation may take longer while OpenCV.js loads.
+Open http://127.0.0.1:8000. In the static edition all image processing runs in the browser through OpenCV.js; no Python grading service is required. The first evaluation may take longer while OpenCV.js loads. The identical upstream OpenCV.js is stored as three gzip parts in `web/vendor/` to accommodate repository transfer limits; a modern browser decompresses them locally. No CDN is required. To reconstruct the original dependency for inspection: `cat web/vendor/opencv.js.gz.part{1,2,3} | gzip -d > opencv.js` (Bash).
 
 ## Teacher workflow
 

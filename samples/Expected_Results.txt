@@ -1,0 +1,17 @@
+EXAMVISION TEST PACK
+
+Sheets 01–07: 20 questions, 4 choices, 1 point per answer, zero penalty.
+Answer key: A B C D A B C D A B C D A B C D A B C D
+Sheet 08: 10 questions, 5 choices, key A B C D E A B C D E.
+
+For negative marking: set wrong-answer penalty to 0.25. Blank and multiple marks are scored zero.
+All test sheets were graded successfully by the original Python/OpenCV engine.
+
+01_Perfect_20_of_20.png: 20.0/20 (100.0%), Correct 20, Wrong 0, Blank 0, Multiple 0, With .25 penalty: 20.0
+02_High_18_of_20.png: 18.0/20 (90.0%), Correct 18, Wrong 2, Blank 0, Multiple 0, With .25 penalty: 17.5
+03_Mixed_15_of_20.png: 15.0/20 (75.0%), Correct 15, Wrong 2, Blank 2, Multiple 1, With .25 penalty: 14.5
+04_Tilted_10_of_20.jpg: 10.0/20 (50.0%), Correct 10, Wrong 6, Blank 3, Multiple 1, With .25 penalty: 8.5
+05_Rotated_4_of_20.png: 4.0/20 (20.0%), Correct 4, Wrong 10, Blank 4, Multiple 2, With .25 penalty: 1.5
+06_All_Wrong_0_of_20.png: 0.0/20 (0.0%), Correct 0, Wrong 20, Blank 0, Multiple 0, With .25 penalty: -5.0
+07_Blank_0_of_20.png: 0.0/20 (0.0%), Correct 0, Wrong 0, Blank 20, Multiple 0, With .25 penalty: 0.0
+08_Five_Options_8_of_10.png: 8.0/10 (80.0%), Correct 8, Wrong 1, Blank 0, Multiple 1, With .25 penalty: 7.75

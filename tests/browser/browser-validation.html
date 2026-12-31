@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>ExamVision validation</title><h1>ExamVision validation</h1><pre id="out">Running…</pre><script src="/vision-web.js"></script><script>
+(async()=>{const output=[];let fail=0;function check(n,b){output.push((b?"PASS":"FAIL")+" "+n);if(!b)fail++;document.getElementById("out").textContent=output.join("\n")}
+try{const s=ExamVision.demo(),cfg={key:s.key,choices:4,points:1,penalty:0,threshold:.44};
+const load=async u=>{const blob=await (await fetch(u)).blob();return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob)})};
+for(const file of ["/samples/sample-marked-sheet.png","/samples/sample-perspective.jpg"]){const r=await ExamVision.evaluate({...cfg,image:await load(file)});check(file,r.score===16&&r.counts.multiple===1&&r.counts.blank===1)}
+const key=Array.from({length:50},(_,i)=>"ABCDE"[i%5]);const r=await ExamVision.evaluate({image:ExamVision.sheet(50,5,"Test",key).toDataURL(),key,choices:5});check("50-question five-option sheet",r.score===50);
+const blank=await ExamVision.evaluate({...cfg,image:ExamVision.sheet(20,4).toDataURL()});check("Blank sheet",blank.counts.blank===20);
+const neg=await ExamVision.evaluate({...cfg,image:s.image,penalty:.5});check("Negative marking",neg.score===15);
+try{await ExamVision.evaluate({...cfg,image:s.image,key:key.slice(0,10),choices:5});check("Mismatched layout rejected",false)}catch(e){check("Mismatched layout rejected",true)}
+}catch(e){output.push("ERROR "+e.message);fail++}document.getElementById("out").textContent=output.join("\n")+"\nDONE: "+fail+" failures";})()
+</script>
