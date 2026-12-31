@@ -1,7 +1,16 @@
-/* ExamVision web runtime: browser OpenCV.js port of original vision.py. */
+/* ExamVision v2.0 web runtime: browser OpenCV.js port of vision.py (identical result fields). */
 "use strict";
 window.ExamVision = (() => {
   const W=1000,H=1400,L="ABCDE",anchors=[[65,65],[935,65],[935,1335],[65,1335]];
+  const VERSION="2.0.0",DEFAULT_PASS_PERCENTAGE=33; // BISE-style default pass mark
+  const GRADE_BANDS=[[90,"A+"],[80,"A"],[70,"B"],[60,"C"],[50,"D"],[33,"E"],[0,"F"]];
+  function gradeFor(percentage){for(const [min,g] of GRADE_BANDS)if(percentage>=min)return g;return "F"}
+  function resultSummary(score,maximum,passPercentage=DEFAULT_PASS_PERCENTAGE){
+    if(!(maximum>0))throw Error("Maximum marks must be positive.");
+    if(!(passPercentage>=0&&passPercentage<=100))throw Error("Pass percentage must be between 0 and 100.");
+    const percentage=Math.round(10000*score/maximum)/100,passed=percentage>=passPercentage;
+    return {percentage,grade:gradeFor(percentage),passed,status:passed?"Pass":"Fail",pass_percentage:Number(passPercentage)};
+  }
   let cvPromise=null;
   async function loadBundledCV(){
     const responses=await Promise.all([1,2,3].map(i=>fetch("vendor/opencv.js.gz.part"+i)));
@@ -65,16 +74,16 @@ window.ExamVision = (() => {
   function imageCanvas(cv,mat){const a=canvas(mat.cols,mat.rows);cv.imshow(a,mat);return a}
   async function evaluate(data){
     if(window.EXAMVISION_PYTHON){const response=await fetch("/api/grade",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw Error(result.error||"Grading failed.");return result;}
-    const {image,key,choices:c=4,points=1,penalty=0,threshold:th=.44}=data,n=key?.length;validate(n,c);if(key.some(k=>!L.slice(0,c).includes(k))||!(points>0&&points<=100&&penalty>=0&&penalty<=points&&th>=.2&&th<=.8))throw Error("Invalid grading settings.");
+    const {image,key,choices:c=4,points=1,penalty=0,threshold:th=.44,pass_percentage:passPercentage=DEFAULT_PASS_PERCENTAGE}=data,n=key?.length;validate(n,c);if(key.some(k=>!L.slice(0,c).includes(k))||!(points>0&&points<=100&&penalty>=0&&penalty<=points&&th>=.2&&th<=.8&&passPercentage>=0&&passPercentage<=100))throw Error("Invalid grading settings.");
     const cv=await loadCV(),original=await decode(image),im=cv.imread(original);let reg=null,bin=null;
     try{reg=register(cv,im,n,c);const {g,warp,corners,score:alignment}=reg,aligned=imageCanvas(cv,warp),overlay=imageCanvas(cv,warp),ctx=overlay.getContext("2d"),marker=canvas(original.width,original.height),mc=marker.getContext("2d");mc.drawImage(original,0,0);mc.strokeStyle="#28b428";mc.lineWidth=4;mc.beginPath();corners.forEach(([x,y],i)=>i?mc.lineTo(x,y):mc.moveTo(x,y));mc.closePath();mc.stroke();corners.forEach(([x,y])=>circle(mc,x,y,9,"#ffaa00",0,true));
       let rows=positions(n,c).map((pos,i)=>{let ds=pos.map(([x,y])=>{let paper=Math.max(30,percentile(patch(g,x,y,14,17),.8));return Math.min(1,Math.max(0,(paper-avg(patch(g,x,y,0,8)))/paper))}),strong=[],border=[];ds.forEach((d,j)=>{if(d>=th)strong.push(j);else if(d>=th-.12)border.push(j)});let status,answer;
         if(strong.length>1){status="multiple";answer=strong.map(j=>L[j]).join("")}else if(strong.length===1&&!border.length){answer=L[strong[0]];status=answer===key[i]?"correct":"incorrect"}else if(strong.length||border.length){status="review";answer=strong.concat(border).map(j=>L[j]).join("")}else{status="blank";answer=""}
         pos.forEach(([x,y],j)=>{if(L[j]===key[i])circle(ctx,x,y,17,"#289b28",2);if(strong.concat(border).includes(j))circle(ctx,x,y,15,status==="correct"?"#289b28":status==="incorrect"?"#dc2d1e":"#f59b00",3)});
         return {question:i+1,answer,key:key[i],status,densities:ds.map(d=>round(d))}});
-      let counts={correct:0,incorrect:0,blank:0,multiple:0,review:0};rows.forEach(r=>counts[r.status]++);let score=round(counts.correct*points-counts.incorrect*penalty);bin=threshold(cv,g);return{rows,counts,score,maximum:n*points,percentage:round(100*score/(n*points),2),alignment:round(alignment),images:{markers:marker.toDataURL("image/jpeg",.85),aligned:aligned.toDataURL("image/jpeg",.85),threshold:imageCanvas(cv,bin).toDataURL("image/jpeg",.85),graded:overlay.toDataURL("image/jpeg",.85)}};
+      let counts={correct:0,incorrect:0,blank:0,multiple:0,review:0};rows.forEach(r=>counts[r.status]++);let score=round(counts.correct*points-counts.incorrect*penalty);bin=threshold(cv,g);return{rows,counts,score,maximum:n*points,...resultSummary(score,n*points,passPercentage),alignment:round(alignment),version:VERSION,images:{markers:marker.toDataURL("image/jpeg",.85),aligned:aligned.toDataURL("image/jpeg",.85),threshold:imageCanvas(cv,bin).toDataURL("image/jpeg",.85),graded:overlay.toDataURL("image/jpeg",.85)}};
     }finally{im.delete();if(reg){reg.g.delete();reg.warp.delete()}if(bin)bin.delete()}
   }
   function download(n,c,title,fmt){let a=sheet(n,c,title);if(fmt==="pdf"){const {jsPDF}=window.jspdf;let doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});doc.addImage(a.toDataURL("image/png"),"PNG",5,5,200,280);doc.save("ExamVision_Answer_Sheet.pdf")}else{let link=document.createElement("a");link.href=a.toDataURL("image/png");link.download="ExamVision_Answer_Sheet.png";link.click()}}
-  return {sheet,demo,evaluate,download,loadCV};
+  return {sheet,demo,evaluate,download,loadCV,gradeFor,resultSummary,version:VERSION,defaultPassPercentage:DEFAULT_PASS_PERCENTAGE,gradeBands:GRADE_BANDS};
 })();

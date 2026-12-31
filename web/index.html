@@ -1,11 +1,289 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ExamVision | Assessment Studio</title><link rel="stylesheet" href="style.css"></head>
-<body><aside class="sidebar"><div class="brand"><span class="brandmark">EV<span>.</span></span><div><b>ExamVision</b><small>Assessment Studio</small></div></div><div class="navlabel">WORKSPACE</div><nav><button class="nav active" data-page="grade"><span>▣</span> Grade sheets</button><button class="nav" data-page="template"><span>▤</span> Sheet designer</button><button class="nav" data-page="history"><span>▥</span> Results & analytics</button><button class="nav" data-page="guide"><span>◎</span> CV pipeline</button></nav><div class="sidebarfoot"><i></i> Browser processing<br><small>Images stay in your browser</small></div></aside>
-<main><header><div><div class="eyebrow">EXAMVISION / ASSESSMENT</div><h1 id="pageTitle">Grade answer sheets</h1><p id="pageDesc">Turn scanned answer sheets into verified, actionable results.</p></div><button class="button secondary" id="demoBtn">▷ Run sample demo</button></header>
-<section id="grade" class="page"><div class="metrics"><div class="metric"><small>Sheets evaluated</small><strong id="metricSheets">0</strong><span>Saved results</span></div><div class="metric"><small>Average score</small><strong id="metricAverage">—</strong><span>Across saved sheets</span></div><div class="metric"><small>Review items</small><strong id="metricReview">0</strong><span>Ambiguous or multiple marks</span></div></div>
-<div class="workspace"><div class="panel"><div class="panelhead"><div><h2>01 / Exam setup</h2><p>Set the exam parameters, then upload the official answer key.</p></div></div><div class="field"><label for="exam">Exam name</label><input id="exam" value="Computer Vision — Quiz 01"></div><div class="pair"><div class="field"><label for="count">Questions (5–50)</label><input id="count" type="number" min="5" max="50" value="20"></div><div class="field"><label for="choices">Options per question</label><select id="choices"><option value="4">4 (A–D)</option><option value="5">5 (A–E)</option></select></div></div><div class="pair"><div class="field"><label for="points">Marks / correct</label><input id="points" type="number" min=".1" max="100" step=".1" value="1"></div><div class="field"><label for="penalty">Wrong answer penalty</label><input id="penalty" type="number" min="0" step=".1" value="0"></div></div><div class="key-upload"><div class="keyhead"><label for="keyFile">Official answer key <span class="required">*</span></label><button class="textbutton" id="clearKey" hidden>Remove</button></div><div id="keyDrop" class="key-drop" tabindex="0" role="group" aria-label="Upload answer key"><input type="file" id="keyFile" accept="image/png,image/jpeg,image/webp,.txt,.csv" hidden><div class="uploadicon key-icon">▤</div><b>Upload the correct answer key</b><p>Filled ExamVision sheet (JPG, PNG, WebP) or CSV / TXT</p><button class="button secondary" id="chooseKey">Browse answer key</button></div><div id="keyStatus" role="status" class="status">No key uploaded. Evaluation is locked until a valid key is loaded.</div><div id="keyFileInfo" hidden class="key-file-info"><b id="keyName"></b><span id="keySummary"></span></div><img id="keyPreview" hidden alt="Uploaded answer key preview" class="key-preview"><div id="keyGrid" class="keygrid detected-key" aria-label="Detected answer key" hidden></div><p class="hint">Use a marked <a href="samples/sample-answer-key.png" download>sample answer key</a> or <a href="samples/sample-answer-key.csv" download>CSV key</a> to try it. Every question must have exactly one answer. Set question count and options to match the key.</p></div><details><summary>Advanced detection settings</summary><div class="field"><label for="threshold">Fill threshold <span id="thresholdLabel">0.44</span></label><input id="threshold" type="range" min=".25" max=".7" step=".01" value=".44"><p class="hint">Lower for lighter marks; higher for darker marks.</p></div></details></div>
-<div class="panel"><div class="panelhead"><div><h2>02 / Upload sheets</h2><p>JPG, PNG or WebP · up to 100 students · 20 MB per image</p></div></div><div id="drop" class="drop" tabindex="0"><input type="file" id="files" multiple accept="image/jpeg,image/png,image/webp" hidden><div class="uploadicon">↑</div><b>Drop up to 100 student sheets here</b><p>or select images from your device</p><button class="button secondary" id="chooseBtn">Browse files</button></div><div class="queue-toolbar"><strong id="queueCount">0 / 100 sheets</strong><button class="textbutton" id="clearQueue" hidden>Clear queue</button></div><div id="queue" class="queue"></div><div id="previewBox" hidden><img id="preview" alt="Selected sheet preview"></div><p class="hint">Use the matching ExamVision template and keep all four black markers visible. Upload up to 100 sheets in a batch. Try an actual upload with a <a href="samples/sample-marked-sheet.png" download>sample sheet</a> or a <a href="samples/sample-perspective.jpg" download>tilted sample</a> (20 questions, 4 options).</p><div class="batch-progress" id="batchProgress" hidden><div class="pair progress-label"><strong id="batchLabel">Preparing batch</strong><span id="batchTally">0 / 0</span></div><progress id="progressBar" max="100" value="0"></progress><p class="hint" id="batchStats"></p></div><button id="gradeBtn" class="button primary full" disabled>Evaluate answer sheets</button><button id="cancelBatch" class="button secondary full" hidden>Stop after current sheet</button><div id="status" role="status" class="status"></div></div></div>
-<div id="result" hidden class="result"><div class="sectionhead"><div><h2>Evaluation result</h2><p id="resultName"></p><select id="batchSelect" aria-label="Select evaluated sheet" hidden></select></div><div class="actions"><button class="button secondary" id="exportBatch" hidden>Export batch CSV</button><button class="button secondary" id="printBtn">Print report</button><button class="button primary" id="saveBtn">Save result</button></div></div><div class="resultmetrics" id="resultMetrics"></div><div class="workspace resultbody"><div class="panel"><h2>Visual inspection</h2><p class="hint">Green: correct key · Red: incorrect mark · Orange: ambiguous</p><div class="tabs" id="imageTabs"><button data-img="graded" class="selected">Graded</button><button data-img="markers">Markers</button><button data-img="aligned">Aligned</button><button data-img="threshold">Threshold</button></div><img id="resultImage" alt="Computer vision processing output"></div><div class="panel"><h2>Question breakdown</h2><p class="hint">Review the reading and override uncertain responses when necessary.</p><div class="tablewrap tall"><table><thead><tr><th>Q</th><th>Detected</th><th>Key</th><th>Status</th><th>Review</th></tr></thead><tbody id="resultRows"></tbody></table></div><p class="hint" id="reviewNote"></p></div></div></div></section>
-<section id="template" class="page" hidden><div class="workspace"><div class="panel"><h2>Generate a printable answer sheet</h2><p class="hint">Uses your current exam setup. Choose the number of questions and options before generating.</p><div class="field"><label>Exam title</label><input id="templateTitle" value="Computer Vision — Quiz 01"></div><div id="templateSummary" class="templateSummary"></div><div class="actions"><button class="button primary" id="downloadPdf">Download PDF</button><button class="button secondary" id="downloadPng">Download PNG</button></div><p class="hint">Print at fit-to-page or actual size; preserve all four markers. Fill circles using a dark pen or pencil. Student ID is entered manually when grading.</p></div><div class="panel"><h2>Sheet preview</h2><img id="sheetPreview" alt="Printable answer sheet"></div></div></section>
-<section id="history" class="page" hidden><div class="sectionhead"><div><h2>Saved evaluations</h2><p>Results remain in this browser on this device.</p></div><div class="actions"><button class="button secondary" id="exportCsv">Export CSV</button><button class="button secondary danger" id="clearHistory">Clear</button></div></div><div class="metrics"><div class="metric"><small>Total evaluated</small><strong id="historyTotal">0</strong></div><div class="metric"><small>Mean percentage</small><strong id="historyMean">—</strong></div><div class="metric"><small>Highest percentage</small><strong id="historyHigh">—</strong></div></div><div class="panel"><h2>Question performance</h2><p class="hint">Correct response rate for saved results with the same current exam and answer key.</p><div id="analytics"></div></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>Student</th><th>Exam</th><th>Score</th><th>Percentage</th><th>Review</th><th>Date</th><th></th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
-<section id="guide" class="page" hidden><div class="panel"><h2>How ExamVision works</h2><p>Classical computer vision, not a trained neural network. Every detected response can be inspected.</p><div class="pipeline"><article><span>1</span><div><h3>Image preprocessing</h3><p>Grayscale conversion, Gaussian smoothing and adaptive thresholding separate dark shapes from the background.</p></div></article><article><span>2</span><div><h3>Registration markers</h3><p>Contour detection and geometric filtering identify four solid black squares. Their centers define sheet alignment.</p></div></article><article><span>3</span><div><h3>Perspective correction</h3><p>Homography maps detected corners into a consistent 1000 × 1400 image. Bubble rings validate orientation and layout.</p></div></article><article><span>4</span><div><h3>Optical mark recognition</h3><p>Local contrast within each bubble estimates its fill density. Thresholds distinguish selected, blank, multiple and uncertain responses.</p></div></article><article><span>5</span><div><h3>Evaluation & reporting</h3><p>The uploaded answer key is read from a marked sheet or structured file. The detected choices are compared with this key. Review flags, overlays and result statistics help instructors verify the grade.</p></div></article></div></div><div class="panel"><h2>Scope and limitations</h2><p>Supports batches of up to 100 generated 5–50 question sheets with 4 or 5 options. It does not recognize free-form answer sheets, handwriting, student IDs or arbitrary MCQ layouts. Severe blur, cropped markers, folds, shadows and faint erasures may require a rescan or manual review. Validate results before using them for real grades.</p></div></section>
-<footer>ExamVision · Computer Vision-Based Automated Answer Sheet Evaluation System</footer></main><script src="runtime.js"></script><script src="vendor/jspdf.umd.min.js"></script><script src="vision-web.js"></script><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ExamVision v2.0 | Board Examination Assessment System</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand"><span class="brandmark">EV<span>.</span></span>
+    <div><b>ExamVision</b><small>Board Assessment System · v2.0</small></div>
+  </div>
+  <div class="navlabel">EXAMINATION WING</div>
+  <nav>
+    <button class="nav active" data-page="grade"><span>▣</span> Grade sheets</button>
+    <button class="nav" data-page="template"><span>▤</span> Sheet designer</button>
+    <button class="nav" data-page="history"><span>▥</span> Results &amp; analytics</button>
+    <button class="nav" data-page="gazette"><span>♛</span> Gazette / Merit list</button>
+    <button class="nav" data-page="guide"><span>◎</span> CV pipeline</button>
+  </nav>
+  <div class="sidebarfoot"><i></i> Secure local processing<br>
+    <small>Images never leave this device</small>
+    <div class="versiontag">ExamVision v2.0.0</div>
+  </div>
+</aside>
+
+<main>
+<header>
+  <div>
+    <div class="eyebrow">EXAMVISION v2.0 / BOARD EXAMINATION SYSTEM</div>
+    <h1 id="pageTitle">Grade answer sheets</h1>
+    <p id="pageDesc">Board-grade OMR evaluation: verified marking, grades, merit positions and gazette reporting.</p>
+  </div>
+  <button class="button secondary" id="demoBtn">▷ Run sample demo</button>
+</header>
+
+<section id="grade" class="page">
+  <div class="metrics metrics4">
+    <div class="metric"><small>Sheets evaluated</small><strong id="metricSheets">0</strong><span>Saved results</span></div>
+    <div class="metric"><small>Average score</small><strong id="metricAverage">—</strong><span>Across saved sheets</span></div>
+    <div class="metric"><small>Pass percentage</small><strong id="metricPass">—</strong><span>Board result summary</span></div>
+    <div class="metric"><small>Review items</small><strong id="metricReview">0</strong><span>Ambiguous or multiple marks</span></div>
+  </div>
+
+  <div class="workspace">
+    <div class="panel">
+      <div class="panelhead"><div><h2>01 / Board &amp; exam setup</h2>
+        <p>Board identity is printed on result cards, the gazette and every CSV export.</p></div></div>
+      <div class="field"><label for="boardName">Board / Institution name</label>
+        <input id="boardName" value="Board of Intermediate &amp; Secondary Education"></div>
+      <div class="pair">
+        <div class="field"><label for="examSession">Exam session</label>
+          <select id="examSession"><option>Annual</option><option>Supplementary</option><option>1st Term</option><option>2nd Term</option><option>Final Term</option><option>Mock Examination</option></select></div>
+        <div class="field"><label for="examYear">Exam year</label>
+          <input id="examYear" type="number" min="2000" max="2100" value="2026"></div>
+      </div>
+      <div class="pair">
+        <div class="field"><label for="classLevel">Class / Grade level</label>
+          <input id="classLevel" value="Class 10 (SSC-II)"></div>
+        <div class="field"><label for="subject">Subject</label>
+          <input id="subject" value="Computer Science"></div>
+      </div>
+      <div class="pair">
+        <div class="field"><label for="centreCode">Exam centre code</label>
+          <input id="centreCode" placeholder="e.g. CTR-1042"></div>
+        <div class="field"><label for="passPercentage">Pass percentage (%)</label>
+          <input id="passPercentage" type="number" min="0" max="100" step="1" value="33"></div>
+      </div>
+      <div class="field"><label for="exam">Exam name</label>
+        <input id="exam" value="Computer Vision — Quiz 01"></div>
+      <div class="pair">
+        <div class="field"><label for="count">Questions (5–50)</label>
+          <input id="count" type="number" min="5" max="50" value="20"></div>
+        <div class="field"><label for="choices">Options per question</label>
+          <select id="choices"><option value="4">4 (A–D)</option><option value="5">5 (A–E)</option></select></div>
+      </div>
+      <div class="pair">
+        <div class="field"><label for="points">Marks / correct</label>
+          <input id="points" type="number" min=".1" max="100" step=".1" value="1"></div>
+        <div class="field"><label for="penalty">Wrong answer penalty</label>
+          <input id="penalty" type="number" min="0" step=".1" value="0"></div>
+      </div>
+      <p class="hint gradebands">Grade bands: <b>A+</b> ≥90% · <b>A</b> ≥80% · <b>B</b> ≥70% · <b>C</b> ≥60% ·
+        <b>D</b> ≥50% · <b>E</b> ≥33% · <b>F</b> below 33%. Pass mark defaults to 33% (BISE-style) and is configurable above.</p>
+
+      <div class="key-upload">
+        <div class="keyhead"><label for="keyFile">Official answer key <span class="required">*</span></label>
+          <button class="textbutton" id="clearKey" hidden>Remove</button></div>
+        <div id="keyDrop" class="key-drop" tabindex="0" role="group" aria-label="Upload answer key">
+          <input type="file" id="keyFile" accept="image/png,image/jpeg,image/webp,.txt,.csv" hidden>
+          <div class="uploadicon key-icon">▤</div>
+          <b>Upload the correct answer key</b>
+          <p>Filled ExamVision sheet (JPG, PNG, WebP) or CSV / TXT</p>
+          <button class="button secondary" id="chooseKey">Browse answer key</button>
+        </div>
+        <div id="keyStatus" role="status" class="status">No key uploaded. Evaluation is locked until a valid key is loaded.</div>
+        <div id="keyFileInfo" hidden class="key-file-info"><b id="keyName"></b><span id="keySummary"></span></div>
+        <img id="keyPreview" hidden alt="Uploaded answer key preview" class="key-preview">
+        <div id="keyGrid" class="keygrid detected-key" aria-label="Detected answer key" hidden></div>
+        <p class="hint">Use a marked <a href="samples/sample-answer-key.png" download>sample answer key</a> or
+          <a href="samples/sample-answer-key.csv" download>CSV key</a> to try it. Every question must have exactly one
+          answer. Set question count and options to match the key.</p>
+      </div>
+
+      <details><summary>Advanced detection settings</summary>
+        <div class="field"><label for="threshold">Fill threshold <span id="thresholdLabel">0.44</span></label>
+          <input id="threshold" type="range" min=".25" max=".7" step=".01" value=".44">
+          <p class="hint">Lower for lighter marks; higher for darker marks.</p></div>
+      </details>
+    </div>
+
+    <div class="panel">
+      <div class="panelhead"><div><h2>02 / Upload sheets</h2>
+        <p>JPG, PNG or WebP · up to 100 students · 20 MB per image</p></div></div>
+      <div id="drop" class="drop" tabindex="0">
+        <input type="file" id="files" multiple accept="image/jpeg,image/png,image/webp" hidden>
+        <div class="uploadicon">↑</div>
+        <b>Drop up to 100 student sheets here</b>
+        <p>or select images from your device</p>
+        <button class="button secondary" id="chooseBtn">Browse files</button>
+      </div>
+      <div class="queue-toolbar"><strong id="queueCount">0 / 100 sheets</strong>
+        <button class="textbutton" id="clearQueue" hidden>Clear queue</button></div>
+      <div id="queue" class="queue"></div>
+      <div id="previewBox" hidden><img id="preview" alt="Selected sheet preview"></div>
+      <p class="hint">Use the matching ExamVision template and keep all four black markers visible. Upload up to
+        100 sheets in a batch — merit positions are calculated automatically. Try an actual upload with a
+        <a href="samples/sample-marked-sheet.png" download>sample sheet</a> or a
+        <a href="samples/sample-perspective.jpg" download>tilted sample</a> (20 questions, 4 options).</p>
+      <div class="batch-progress" id="batchProgress" hidden>
+        <div class="pair progress-label"><strong id="batchLabel">Preparing batch</strong><span id="batchTally">0 / 0</span></div>
+        <progress id="progressBar" max="100" value="0"></progress>
+        <p class="hint" id="batchStats"></p>
+      </div>
+      <button id="gradeBtn" class="button primary full" disabled>Evaluate answer sheets</button>
+      <button id="cancelBatch" class="button secondary full" hidden>Stop after current sheet</button>
+      <div id="status" role="status" class="status"></div>
+    </div>
+  </div>
+
+  <div id="result" hidden class="result print-area">
+    <div class="sectionhead">
+      <div><h2>Evaluation result</h2><p id="resultName"></p>
+        <select id="batchSelect" aria-label="Select evaluated sheet" hidden></select></div>
+      <div class="actions">
+        <button class="button secondary" id="exportBatch" hidden>Export batch CSV</button>
+        <button class="button secondary" id="exportMerit" hidden>Export merit list CSV</button>
+        <button class="button secondary" id="printBtn">Print result card</button>
+        <button class="button primary" id="saveBtn">Save result</button>
+      </div>
+    </div>
+    <div class="resultcard" id="resultCard">
+      <div class="resultcard-head">
+        <div class="rc-brand">EV<span>.</span></div>
+        <div><div class="rc-board" id="rcBoard">Board of Intermediate &amp; Secondary Education</div>
+          <div class="rc-sub" id="rcSub">Annual Examination 2026 · Class 10 (SSC-II) · Computer Science</div>
+          <div class="rc-title">RESULT CARD — OBJECTIVE (MCQ) COMPONENT</div></div>
+        <div class="rc-centre" id="rcCentre"></div>
+      </div>
+      <div class="rc-student" id="rcStudent"></div>
+    </div>
+    <div class="resultmetrics" id="resultMetrics"></div>
+    <div class="workspace resultbody">
+      <div class="panel"><h2>Visual inspection</h2>
+        <p class="hint">Green: correct key · Red: incorrect mark · Orange: ambiguous</p>
+        <div class="tabs" id="imageTabs">
+          <button data-img="graded" class="selected">Graded</button>
+          <button data-img="markers">Markers</button>
+          <button data-img="aligned">Aligned</button>
+          <button data-img="threshold">Threshold</button>
+        </div>
+        <img id="resultImage" alt="Computer vision processing output">
+      </div>
+      <div class="panel"><h2>Question breakdown</h2>
+        <p class="hint">Review the reading and override uncertain responses when necessary.</p>
+        <div class="tablewrap tall"><table>
+          <thead><tr><th>Q</th><th>Detected</th><th>Key</th><th>Status</th><th>Review</th></tr></thead>
+          <tbody id="resultRows"></tbody></table></div>
+        <p class="hint" id="reviewNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="template" class="page" hidden>
+  <div class="workspace">
+    <div class="panel"><h2>Generate a printable answer sheet</h2>
+      <p class="hint">Uses your current board &amp; exam setup. Choose the number of questions and options before generating.</p>
+      <div class="field"><label>Exam title</label><input id="templateTitle" value="Computer Vision — Quiz 01"></div>
+      <div id="templateSummary" class="templateSummary"></div>
+      <div class="actions">
+        <button class="button primary" id="downloadPdf">Download PDF</button>
+        <button class="button secondary" id="downloadPng">Download PNG</button>
+      </div>
+      <p class="hint">Print at fit-to-page or actual size; preserve all four markers. Fill circles using a dark pen
+        or pencil. Student ID is entered manually when grading.</p>
+    </div>
+    <div class="panel"><h2>Sheet preview</h2><img id="sheetPreview" alt="Printable answer sheet"></div>
+  </div>
+</section>
+
+<section id="history" class="page" hidden>
+  <div class="sectionhead">
+    <div><h2>Saved evaluations</h2><p>Results remain in this browser on this device.</p></div>
+    <div class="actions">
+      <button class="button secondary" id="exportCsv">Export CSV</button>
+      <button class="button secondary danger" id="clearHistory">Clear</button>
+    </div>
+  </div>
+  <div class="metrics metrics4">
+    <div class="metric"><small>Total evaluated</small><strong id="historyTotal">0</strong><span>Saved results</span></div>
+    <div class="metric"><small>Average / Median</small><strong id="historyMean">—</strong><span id="historyMedian">Median —</span></div>
+    <div class="metric"><small>Highest / Lowest</small><strong id="historyHigh">—</strong><span id="historyLow">Lowest —</span></div>
+    <div class="metric"><small>Pass percentage</small><strong id="historyPass">—</strong><span>At the configured pass mark</span></div>
+  </div>
+  <div class="workspace">
+    <div class="panel"><h2>Grade distribution</h2>
+      <p class="hint">How saved results fall across board grade bands.</p>
+      <div id="gradeChart" class="gradechart"></div>
+    </div>
+    <div class="panel"><h2>Question difficulty analysis</h2>
+      <p class="hint">Percentage of students answering each question correctly, for saved results matching the
+        current exam and answer key. Low bars flag hard questions; very high bars flag easy ones.</p>
+      <div id="analytics"></div>
+    </div>
+  </div>
+  <div class="panel"><div class="tablewrap"><table>
+    <thead><tr><th>Student</th><th>Exam</th><th>Score</th><th>Percentage</th><th>Grade</th><th>Status</th><th>Position</th><th>Review</th><th>Date</th><th></th></tr></thead>
+    <tbody id="historyRows"></tbody></table></div>
+  </div>
+</section>
+
+<section id="gazette" class="page" hidden>
+  <div class="print-area">
+    <div class="resultcard gazette-head">
+      <div class="resultcard-head">
+        <div class="rc-brand">EV<span>.</span></div>
+        <div><div class="rc-board" id="gazetteBoard">Board of Intermediate &amp; Secondary Education</div>
+          <div class="rc-sub" id="gazetteSub">Annual Examination 2026</div>
+          <div class="rc-title">GAZETTE — MERIT LIST (OBJECTIVE COMPONENT)</div></div>
+        <div class="rc-centre" id="gazetteCentre"></div>
+      </div>
+      <div class="rc-student" id="gazetteMeta">No results yet. Evaluate a batch or save results to publish the merit list.</div>
+    </div>
+    <div class="sectionhead no-print">
+      <div><h2>Merit list</h2><p id="gazetteSource">Ranked by obtained marks; equal marks share a position.</p></div>
+      <div class="actions">
+        <button class="button secondary" id="exportGazetteCsv">Export merit list CSV</button>
+        <button class="button primary" id="printGazette">Print gazette</button>
+      </div>
+    </div>
+    <div class="metrics metrics4" id="gazetteStats"></div>
+    <div class="panel"><div class="tablewrap"><table class="gazette-table">
+      <thead><tr><th>Position</th><th>Roll / Student ID</th><th>Student</th><th>Obtained</th><th>Total</th><th>Percentage</th><th>Grade</th><th>Status</th></tr></thead>
+      <tbody id="gazetteRows"></tbody></table></div>
+    </div>
+    <p class="hint gazette-foot">Generated by ExamVision v2.0 · Computer-vision OMR evaluation · Verify ambiguous
+      responses before official publication.</p>
+  </div>
+</section>
+
+<section id="guide" class="page" hidden>
+  <div class="panel"><h2>How ExamVision works</h2>
+    <p>Classical computer vision, not a trained neural network. Every detected response can be inspected.</p>
+    <div class="pipeline">
+      <article><span>1</span><div><h3>Image preprocessing</h3><p>Grayscale conversion, Gaussian smoothing and adaptive thresholding separate dark shapes from the background.</p></div></article>
+      <article><span>2</span><div><h3>Registration markers</h3><p>Contour detection and geometric filtering identify four solid black squares. Their centers define sheet alignment.</p></div></article>
+      <article><span>3</span><div><h3>Perspective correction</h3><p>Homography maps detected corners into a consistent 1000 × 1400 image. Bubble rings validate orientation and layout.</p></div></article>
+      <article><span>4</span><div><h3>Optical mark recognition</h3><p>Local contrast within each bubble estimates its fill density. Thresholds distinguish selected, blank, multiple and uncertain responses.</p></div></article>
+      <article><span>5</span><div><h3>Board evaluation &amp; reporting</h3><p>Detected choices are compared with the uploaded official key. ExamVision then applies board rules — percentage, letter grade, Pass/Fail at the configured pass mark, merit positions, gazette and analytics — with review flags and overlays so examiners can verify every grade.</p></div></article>
+    </div>
+  </div>
+  <div class="panel"><h2>Scope and limitations</h2>
+    <p>Supports batches of up to 100 generated 5–50 question sheets with 4 or 5 options. It does not recognize
+      free-form answer sheets, handwriting, student IDs or arbitrary MCQ layouts. Severe blur, cropped markers,
+      folds, shadows and faint erasures may require a rescan or manual review. Validate results before using
+      them for real grades.</p>
+  </div>
+</section>
+
+<footer>ExamVision v2.0 · Board Examination Assessment System · Computer Vision-Based Automated Answer Sheet Evaluation</footer>
+</main>
+<script src="runtime.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="vision-web.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

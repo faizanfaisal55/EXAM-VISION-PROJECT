@@ -1,18 +1,18 @@
-# ExamVision — Project Report
-**Computer Vision-Based Automated Answer Sheet Evaluation System**  
+# ExamVision v2.0 — Project Report
+**Board Examination Assessment System — Computer Vision-Based Automated Answer Sheet Evaluation**  
 Course: Computer Vision | Capital University of Science and Technology (CUST)  
 Student: Muhammad Faizan | Registration: BAI241026
 
 ## 1. Abstract
-ExamVision is a local computer vision application that evaluates standardized MCQ answer sheets using Optical Mark Recognition (OMR). A teacher uploads a filled answer-key image or a structured CSV/TXT key and prints a generated template. The application registers the photographed sheet, measures the darkness of each answer bubble, compares detected answers with the key and generates graded outputs with a visual inspection panel. The approach uses traditional image processing rather than a trained deep learning model. It reduces manual counting while preserving instructor review for uncertain marks.
+ExamVision is a local, board-grade computer vision application that evaluates standardized MCQ answer sheets using Optical Mark Recognition (OMR). The examiner configures the board, session, class, subject and centre, uploads a filled answer-key image or a structured CSV/TXT key, and prints a generated template. The application registers each photographed sheet, measures the darkness of every answer bubble, compares detected answers with the official key, and applies board result rules — percentage, letter grade, Pass/Fail and merit position — producing printable result cards, a ranked gazette/merit list and class analytics. The approach uses traditional image processing rather than a trained deep learning model, reducing manual counting while preserving examiner review for uncertain marks.
 
 ## 2. Problem and objectives
 Manually checking MCQ sheets can take time and cause counting errors. Camera images add perspective distortion, uneven lighting and rotation. Objectives:
 - Generate configurable answer sheets (5–50 questions, 4 or 5 choices).
 - Normalize camera images using four printed registration markers.
 - Detect marked, blank, multiple and uncertain bubbles with explainable rules.
-- Calculate correct/incorrect responses, marks, percentage and question performance.
-- Provide review controls, batch processing, printable result and CSV export.
+- Calculate correct/incorrect responses, marks and percentage, then apply board rules: letter grade, Pass/Fail and merit position.
+- Provide review controls, batch processing (up to 100 sheets), printable result cards, a gazette/merit list, analytics and CSV export.
 
 ## 3. Scope
 Only ExamVision-generated templates are supported. The system evaluates objective MCQs, not descriptive answers or free-form papers. Student metadata is entered manually. This design deliberately keeps the project feasible and directly aligned with a CV course.
@@ -61,16 +61,26 @@ Score = correct × marks_per_correct − incorrect × wrong_penalty.
 Percentage = 100 × score / maximum_possible_marks.
 Blank, multiple and uncertain responses default to zero. A teacher can review individual results.
 
+### Board result rules (v2.0)
+Letter grades follow board bands: A+ ≥90%, A ≥80%, B ≥70%, C ≥60%, D ≥50%, E ≥33%, F below 33%.
+Pass/Fail is decided against a configurable pass percentage, defaulting to 33% (BISE-style).
+Within a batch, candidates are ranked by obtained marks into merit positions; equal marks share
+the same position (competition ranking). These rules live in `vision.py`
+(`grade_for_percentage`, `result_summary`) and are mirrored exactly in the browser engine
+(`web/vision-web.js`), so the Python and browser editions return identical result fields.
+Class analytics report highest/lowest/average/median percentage, overall pass percentage,
+grade distribution, and per-question difficulty (% correct; hard <40%, easy >85%).
+
 ## 6. Requirements
 Python 3.10+, OpenCV, NumPy, Pillow and a browser. Standard laptop CPU; no GPU or external API. Camera or scanner needed for physical answer sheets.
 
 ## 7. Testing
-The automated tests include exact demo grading, a 90-degree rotation, simulated perspective warp and blur, a 50-question five-option sheet, blank sheet, negative marking, rejection of invalid inputs and a mismatched layout. The HTTP tests verify dashboard routing, demo grading, template generation and invalid input rejection. The demo produces 16 correct, 2 incorrect, 1 blank, 1 multiple, score 16/20. Synthetic tests demonstrate correctness under the tested conditions only, not real-world accuracy.
+The automated suite (21 tests) includes exact demo grading, a 90-degree rotation, simulated perspective warp and blur, a 50-question five-option sheet, blank sheet, negative marking, rejection of invalid inputs and a mismatched layout, plus v2.0 board-rule tests: every grade-band boundary, Pass/Fail at the default 33% and at a custom pass mark, and board fields returned by `evaluate()`. The HTTP tests verify dashboard routing, demo grading, template generation, invalid input rejection, the `/api/meta` endpoint and board UI presence. The demo produces 16 correct, 2 incorrect, 1 blank, 1 multiple, score 16/20 = 80%, grade A, Pass. Synthetic tests demonstrate correctness under the tested conditions only, not real-world accuracy.
 
 Suggested physical evaluation: print several sheet configurations, capture with two different phones, vary angles and lighting, manually label all answers, and compare predicted states with ground truth. Calculate bubble classification accuracy = correctly recognized responses / total responses. Record false positives, false negatives, rejected sheets and manual-review rate.
 
 ## 8. Future improvements
-Automatic student-ID recognition, PDF scan ingestion, secure multi-user database, randomized answer versions, improved shadow handling and calibrated confidence, validation against a large printed-sheet dataset.
+Roll-number bubble-grid recognition, multi-subject result compilation with a consolidated board gazette, PDF scan ingestion, centre-wise result segregation, secure multi-user deployment with examiner roles, randomized answer versions, improved shadow handling and calibrated confidence, and validation against a large printed-sheet dataset.
 
 ## 9. Viva guide (Roman Urdu)
 - OMR kya hai? Optical Mark Recognition — filled bubbles ko image se identify karna.
@@ -90,3 +100,16 @@ ExamVision integrates a clear classical-CV pipeline with a usable assessment wor
 
 ## Update: official key upload and classroom batch evaluation
 The current interface reads a marked answer key via OMR or a structured CSV/TXT key, rejects ambiguous entries, and locks evaluation until a valid key is uploaded. Up to 100 student sheets can be queued; images are processed sequentially, with progress, per-student review, local result storage and batch CSV export. Browser validation of 50 generated sheets matched every expected score. The hosted edition uses OpenCV.js, while the localhost Python server runs the equivalent Python/OpenCV algorithm.
+
+
+## Update v2.0: board examination system
+Version 2.0 upgrades ExamVision from a classroom grader to an examination-board
+(BISE-style) system: board/session/class/subject/centre setup persisted on the
+device; percentage, letter grade and Pass/Fail (configurable pass mark, default
+33%) computed identically by the Python and browser engines; merit positions per
+batch; printable board-headed result cards; a gazette/merit-list page with CSV
+export; and richer analytics (highest/lowest/average/median, pass percentage,
+grade distribution, question difficulty). The interface was redesigned in a deep
+navy + gold board theme with a print stylesheet, remaining fully offline with no
+new dependencies. All v1 workflows (key upload, 100-sheet batch, sheet designer,
+history, CV pipeline, 16/20 demo) are preserved.

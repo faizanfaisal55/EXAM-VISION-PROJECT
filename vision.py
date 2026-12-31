@@ -1,4 +1,4 @@
-"""ExamVision: deterministic optical mark recognition using classical OpenCV."""
+"""ExamVision v2.0: board-grade optical mark recognition using classical OpenCV."""
 import base64, itertools, io
 import cv2
 import numpy as np
@@ -7,6 +7,27 @@ from PIL import Image, ImageDraw, ImageFont
 W,H=1000,1400
 ANCHORS=np.float32([[65,65],[935,65],[935,1335],[65,1335]])
 LETTERS="ABCDE"
+VERSION="2.0.0"
+# Board-style defaults: BISE-style pass mark is 33% unless the board configures otherwise.
+DEFAULT_PASS_PERCENTAGE=33.0
+# (minimum percentage, letter grade), highest first. E aligns with the 33% pass mark.
+GRADE_BANDS=((90,"A+"),(80,"A"),(70,"B"),(60,"C"),(50,"D"),(33,"E"),(0,"F"))
+
+def grade_for_percentage(percentage):
+    """Return the board letter grade for a percentage (negative marking can go below 0)."""
+    for minimum,grade in GRADE_BANDS:
+        if percentage>=minimum:return grade
+    return "F"
+
+def result_summary(score,maximum,pass_percentage=DEFAULT_PASS_PERCENTAGE):
+    """Percentage, letter grade and Pass/Fail status for a raw score."""
+    if not maximum>0:raise ValueError("Maximum marks must be positive.")
+    if not 0<=pass_percentage<=100:raise ValueError("Pass percentage must be between 0 and 100.")
+    percentage=round(100*score/maximum,2)
+    passed=percentage>=pass_percentage
+    return dict(percentage=percentage,grade=grade_for_percentage(percentage),
+                passed=passed,status="Pass" if passed else "Fail",
+                pass_percentage=float(pass_percentage))
 
 def validate(n, choices):
     if not isinstance(n,int) or not 5<=n<=50 or choices not in (4,5):
@@ -129,10 +150,10 @@ def register(image,n,choices):
     for x,y in corners.astype(int):cv2.circle(marked,(x,y),9,(0,170,255),-1)
     return best[1],best[2],marked,binary,best[0]
 
-def evaluate(image,key,choices=4,points=1.0,penalty=0.0,threshold=.44):
+def evaluate(image,key,choices=4,points=1.0,penalty=0.0,threshold=.44,pass_percentage=DEFAULT_PASS_PERCENTAGE):
     n=len(key); validate(n,choices)
     if any(k not in LETTERS[:choices] for k in key):raise ValueError("All answer key values must be valid options.")
-    if not 0<points<=100 or not 0<=penalty<=points or not .2<=threshold<=.8:raise ValueError("Invalid grading parameters.")
+    if not 0<points<=100 or not 0<=penalty<=points or not .2<=threshold<=.8 or not 0<=pass_percentage<=100:raise ValueError("Invalid grading parameters.")
     warped,gray,marked,bin_img,alignment=register(image,n,choices)
     # Local contrast normalization: sample interior disk relative to nearby clean paper.
     yy,xx=np.ogrid[-17:18,-17:18]; rr=xx*xx+yy*yy
@@ -159,4 +180,5 @@ def evaluate(image,key,choices=4,points=1.0,penalty=0.0,threshold=.44):
     counts={s:sum(r["status"]==s for r in rows) for s in ["correct","incorrect","blank","multiple","review"]}
     score=counts["correct"]*points-counts["incorrect"]*penalty
     thresholded=cv2.adaptiveThreshold(cv2.GaussianBlur(gray,(5,5),0),255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C,cv2.THRESH_BINARY_INV,41,9)
-    return dict(rows=rows,counts=counts,score=round(score,3),maximum=n*points,percentage=round(100*score/(n*points),2),alignment=round(alignment,3),images=dict(markers=encode(marked),aligned=encode(warped),threshold=encode(thresholded),graded=encode(overlay)))
+    summary=result_summary(score,n*points,pass_percentage)
+    return dict(rows=rows,counts=counts,score=round(score,3),maximum=n*points,alignment=round(alignment,3),version=VERSION,images=dict(markers=encode(marked),aligned=encode(warped),threshold=encode(thresholded),graded=encode(overlay)),**summary)

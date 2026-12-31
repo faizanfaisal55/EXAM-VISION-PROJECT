@@ -40,6 +40,25 @@ class HTTPTests(unittest.TestCase):
         r=json.load(urllib.request.urlopen(request))
         self.assertEqual([row["answer"] for row in r["rows"]],list("ABCD"*5))
         self.assertEqual(r["counts"]["blank"]+r["counts"]["review"]+r["counts"]["multiple"],0)
+    def test_meta_endpoint(self):
+        meta=json.load(self.get("/api/meta"))
+        self.assertEqual(meta["version"],"2.0.0")
+        self.assertEqual(meta["default_pass_percentage"],33.0)
+        self.assertEqual(meta["grade_bands"][0],{"minimum":90,"grade":"A+"})
+        self.assertEqual(meta["max_batch"],100)
+    def test_grade_board_fields(self):
+        d=json.load(self.get("/api/demo"))
+        req=urllib.request.Request(self.url+"/api/grade",data=json.dumps({"image":d["image"],"key":d["key"],"choices":4}).encode(),headers={"Content-Type":"application/json"})
+        result=json.load(urllib.request.urlopen(req))
+        self.assertEqual((result["percentage"],result["grade"],result["status"],result["passed"]),(80.0,"A","Pass",True))
+        req=urllib.request.Request(self.url+"/api/grade",data=json.dumps({"image":d["image"],"key":d["key"],"choices":4,"pass_percentage":85}).encode(),headers={"Content-Type":"application/json"})
+        strict=json.load(urllib.request.urlopen(req))
+        self.assertEqual((strict["status"],strict["pass_percentage"]),("Fail",85.0))
+    def test_board_ui_present(self):
+        html=self.get("/").read()
+        for marker in [b"Board / Institution name",b"Exam centre code",b"Pass percentage",
+                       b"Gazette / Merit list",b"Grade distribution",b"v2.0"]:
+            self.assertIn(marker,html)
     def test_invalid(self):
         req=urllib.request.Request(self.url+"/api/grade",data=b'{"image":"broken","key":["A"]}',headers={"Content-Type":"application/json"})
         with self.assertRaises(urllib.error.HTTPError) as context:urllib.request.urlopen(req)

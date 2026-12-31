@@ -1,120 +1,220 @@
-# ExamVision
+<div align="center">
 
-**Computer Vision-Based Automated Answer Sheet Evaluation System**
+# ExamVision v2.0
 
-ExamVision is a university Computer Vision project that automatically evaluates multiple-choice answer sheets through Optical Mark Recognition (OMR). Teachers upload an official answer key and student answer-sheet images; the application detects marked bubbles, calculates scores and produces visual inspection outputs, analytics and downloadable results. The application uses classical image processing instead of neural-network training or a cloud AI API.
+### Board Examination Assessment System
+**Computer Vision-Based Automated Answer Sheet Evaluation**
 
-[Live application (owner access)](https://examvision-assessment-studio.heapeddate8.chatgpt.site/)
+`version 2.0.0` · `Python + OpenCV` · `Browser OpenCV.js edition` · `100% offline / local` · `No cloud API` · `No GPU required`
 
-## Main features
+*From classroom quiz to board gazette — OMR marking, grades, merit positions and
+official-style result publication in one local application.*
 
-- Upload a filled ExamVision answer key (JPG, PNG, WebP) or a numbered CSV / TXT key; no manual option selection.
-- Validate answer-key completeness and reject blank, multiple or ambiguous marks in the key.
-- Process up to 100 student answer sheets per batch (50-sheet browser integration test passed).
-- Support 5–50 questions and 4–5 choices, configurable marks and negative marking.
-- Detect blank, multiple and ambiguous responses. Correct orientation and perspective using four registration markers.
-- Inspect graded overlays, markers, aligned images and thresholded images; manually review uncertain responses.
-- Generate printable PDF and PNG templates; save results locally, view analytics and export CSV reports.
+</div>
 
-## Run the complete local project (Python + OpenCV)
+---
 
-Requirements: Python 3.10 or newer (3.12 recommended), modern web browser. No GPU or dataset required.
+ExamVision is an examination-board grade Optical Mark Recognition (OMR) system. An
+examiner configures the board, session, class, subject and centre; uploads the official
+answer key; and drops in up to **100 student answer sheets**. Classical computer vision
+(OpenCV) registers each sheet, reads every bubble, and produces board-style results:
+obtained marks, percentage, letter grade, Pass/Fail status, merit position, a printable
+result card, a ranked **gazette / merit list**, and full class analytics — without any
+image ever leaving the device.
 
-```bash
+![ExamVision dashboard](docs/ExamVision_Dashboard.png)
+![ExamVision evaluation](docs/ExamVision_Evaluation.png)
+
+## Highlights
+
+**Board examination workflow**
+- Board / institution name, exam session & year, class/grade level, subject and exam
+  centre code captured once, persisted locally, and printed on result cards, the
+  gazette and every CSV export.
+- Official answer-key upload — a filled ExamVision sheet (JPG/PNG/WebP) read by OMR, or
+  a numbered CSV/TXT key. Blank, multiple or ambiguous key entries are rejected and
+  evaluation stays locked until a valid key is loaded.
+- Batches of up to **100 sheets**, 5–50 questions, 4–5 options, configurable marks per
+  question and negative marking.
+
+**Board-style results**
+- Percentage, letter grade (**A+** ≥90%, **A** ≥80%, **B** ≥70%, **C** ≥60%, **D** ≥50%,
+  **E** ≥33%, **F** below 33%) and **Pass/Fail** against a configurable pass percentage
+  (default **33%**, BISE-style).
+- **Merit positions** within a batch (equal marks share a position), a printable
+  **gazette / merit-list** page, merit-list CSV export, and board-headed printable
+  result cards.
+- Manual review overrides for ambiguous responses; grade, status and merit position
+  recalculate instantly.
+
+**Analytics**
+- Highest, lowest, average and median percentage; overall pass percentage.
+- Grade-distribution chart (A+ → F) rendered with pure CSS — no chart library.
+- Question-wise difficulty analysis: percentage of students correct per question,
+  flagging **hard** (<40%), **moderate** and **easy** (>85%) questions.
+
+**Computer vision core**
+- Grayscale → Gaussian smoothing → adaptive thresholding → contour detection →
+  four-marker registration → homography perspective correction → layout-code and
+  bubble-ring verification → local fill-density OMR → comparison with the uploaded key.
+- Blank, multiple and borderline responses are detected and flagged, never guessed.
+- Visual inspection for every sheet: graded overlay, detected markers, aligned sheet
+  and thresholded image.
+- Printable PDF/PNG answer-sheet templates with registration markers.
+
+**Two identical editions**
+- **Python edition** — `server.py` + `vision.py` (OpenCV) serving the web UI locally.
+- **Browser edition** — the `web/` folder runs standalone with bundled OpenCV.js;
+  all processing happens in the browser. Both editions return identical result fields
+  (`score`, `maximum`, `percentage`, `grade`, `passed`, `status`, `pass_percentage`).
+
+## Quick start
+
+Requirements: Python 3.10+ (3.12 recommended) and a modern browser. No GPU, dataset
+or internet connection required at runtime.
+
+### Windows (PowerShell)
+
+```powershell
 git clone https://github.com/faizanfaisal55/EXAM-VISION-PROJECT.git
 cd EXAM-VISION-PROJECT
 python -m venv .venv
-```
-
-Activate the virtual environment:
-- Windows PowerShell: `.venv\Scripts\Activate.ps1`
-- macOS / Linux: `source .venv/bin/activate`
-
-Then install and launch:
-
-```bash
+.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python server.py
 ```
 
-Open **http://127.0.0.1:8000**. Use `python server.py --port 8080` if the port is occupied. The local server uses the real Python/OpenCV engine in `vision.py`, with the updated web interface. Alternatively, launch `start_windows.bat` on Windows or `bash start.sh` on macOS/Linux.
+Or simply double-click `start_windows.bat`.
+
+### Linux / macOS
+
+```bash
+git clone https://github.com/faizanfaisal55/EXAM-VISION-PROJECT.git
+cd EXAM-VISION-PROJECT
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python server.py
+```
+
+Or run `bash start.sh`. Then open **http://127.0.0.1:8000**
+(use `python server.py --port 8080` if the port is busy).
 
 ### Browser-only edition
-
-The `web/` directory is a standalone static web application with its own bundled OpenCV.js and jsPDF dependencies. It can be hosted using any static HTTP server. Run:
 
 ```bash
 python -m http.server 8000 --directory web
 ```
 
-Open http://127.0.0.1:8000. In the static edition all image processing runs in the browser through OpenCV.js; no Python grading service is required. The first evaluation may take longer while OpenCV.js loads. The identical upstream OpenCV.js is stored as three gzip parts in `web/vendor/` to accommodate repository transfer limits; a modern browser decompresses them locally. No CDN is required. To reconstruct the original dependency for inspection: `cat web/vendor/opencv.js.gz.part{1,2,3} | gzip -d > opencv.js` (Bash).
+Open http://127.0.0.1:8000 — OpenCV.js is bundled in `web/vendor/` (stored as three
+gzip parts for repository transfer limits and decompressed locally by the browser;
+no CDN is contacted). To reconstruct it for inspection:
+`cat web/vendor/opencv.js.gz.part{1,2,3} | gzip -d > opencv.js`.
 
-## Teacher workflow
+## Board / teacher workflow
 
-1. Set the exam name, question count, options, points per correct answer and penalty.
-2. Generate a blank template using Sheet designer and print it; preserve the four black corner markers.
-3. Fill an official key sheet with exactly one dark mark per question, then upload it. Alternatively upload a CSV with columns `question,answer`, or a TXT sequence of letters.
-4. Upload student-sheet photographs or scans (PNG/JPG/WebP), up to 100 per batch, each up to 20 MB. Names and IDs can be entered manually.
-5. Evaluate. Inspect visual outputs and question breakdown. Correct any uncertain responses after reviewing their marks.
-6. Save a single evaluation or let batch results save automatically. Use Results & Analytics or Export batch CSV.
+1. **Board & exam setup** — enter board name, session, year, class, subject, centre
+   code and pass percentage (default 33%). Settings persist on the device.
+2. **Sheet designer** — generate and print the answer-sheet template; preserve all
+   four black corner markers.
+3. **Official key** — fill one key sheet with exactly one dark mark per question and
+   upload it, or upload a CSV (`question,answer`) / TXT key.
+4. **Upload sheets** — add up to 100 student sheet photos/scans (PNG/JPG/WebP,
+   ≤20 MB each); enter names and roll numbers.
+5. **Evaluate** — inspect the graded overlay and question breakdown; override any
+   uncertain response. Grade, Pass/Fail and merit position update immediately.
+6. **Publish** — print result cards, open **Gazette / Merit list** to print or export
+   the ranked list, and use **Results & analytics** for grade distribution and
+   question difficulty. Export batch or merit CSV for records.
 
-**Try immediately:** click Run sample demo; the expected score is 16/20 (80%). For actual file uploads, extract [the 50-student test batch](samples/ExamVision_50_Student_Test_Batch.zip), upload `Answer_Key.png`, then select all 50 student sheets in the Students folder. The archive includes the expected grades. Set 20 questions, 4 options, 1 mark per correct, 0 penalty.
+**Try it in one click:** *Run sample demo* — expected result **16/20, 80%, Grade A, Pass**.
+For a full batch, extract
+[`samples/ExamVision_50_Student_Test_Batch.zip`](samples/ExamVision_50_Student_Test_Batch.zip),
+upload `Answer_Key.png`, select all 50 student sheets (20 questions, 4 options,
+1 mark, 0 penalty) and evaluate; expected grades are included in the archive.
+Set the wrong-answer penalty to `0.25` to test negative marking.
 
-## Computer vision pipeline
+## Architecture
 
 ```
-Image → grayscale → Gaussian smoothing → adaptive thresholding
-      → contour detection → marker validation → homography and perspective correction
-      → template-code and bubble ring verification → local fill density
-      → answer classification → comparison with uploaded key → graded overlay
+┌──────────────────────────── ExamVision v2.0 ────────────────────────────┐
+│  web/  Board UI (navy/gold, offline, no CDN)                            │
+│    index.html · app.js · style.css · vision-web.js (OpenCV.js port)     │
+│         │  identical result contract                                    │
+│  server.py  Local HTTP API ── /api/grade · /api/template · /api/meta    │
+│  vision.py  Python/OpenCV OMR engine + board grading rules              │
+│    grade bands · pass mark · percentage · Pass/Fail                     │
+└──────────────────────────────────────────────────────────────────────────┘
+   Image → grayscale → Gaussian blur → adaptive threshold → contours
+        → marker registration → homography → layout verification
+        → bubble fill density → key comparison → board result + gazette
 ```
 
-The fill density compares a bubble's dark interior with the nearby paper brightness. The engine marks clear single selections, blanks, multiple marks and borderline responses. Scoring = correct × marks − incorrect × penalty; blank or ambiguous responses receive zero. Manual review updates marks, while preserving the original visual reading.
+Fill density compares a bubble's dark interior with nearby paper brightness, so
+lighting variation is handled locally. Scoring =
+`correct × marks − incorrect × penalty`; blank or ambiguous responses score zero and
+are flagged for examiner review.
 
-## Repository structure
+### Repository structure
 
 ```
 EXAM-VISION-PROJECT/
-├── server.py                 # Local HTTP server and Python grading API
-├── vision.py                 # Python/OpenCV OMR engine
+├── vision.py               # Python/OpenCV OMR engine + board grading rules
+├── server.py               # Local HTTP server and grading API
 ├── requirements.txt
-├── start_windows.bat
-├── start.sh
-├── web/                     # Latest upload-key / 100-sheet web interface
-│   ├── index.html
-│   ├── app.js
-│   ├── vision-web.js         # OpenCV.js implementation and local API adapter
+├── start_windows.bat / start.sh
+├── web/                    # Board UI + browser-only edition
+│   ├── index.html          #   setup, grading, analytics, gazette pages
+│   ├── app.js              #   workflow, merit, analytics, exports
+│   ├── vision-web.js       #   OpenCV.js engine (field-identical results)
+│   ├── style.css           #   navy/gold theme + print stylesheet
 │   ├── runtime.js
-│   ├── style.css
-│   ├── vendor/              # OpenCV.js and jsPDF + third-party license notices
+│   ├── vendor/             #   OpenCV.js + jsPDF (bundled, with licenses)
 │   └── samples/
-├── demo/                    # Example template, processed images, and outputs
-├── samples/                 # Sample test packs and expected results
-├── tests/                   # Python and browser validation
-├── docs/                    # Earlier UI screenshots
-├── CV_Demonstration.ipynb     # Google Colab / Jupyter walkthrough
-└── PROJECT_REPORT.md          # Academic documentation and viva notes
+├── demo/                   # Example templates, processed images, outputs
+├── samples/                # Test-sheet packs with expected results
+├── docs/                   # UI screenshots
+├── tests/                  # Python unit/HTTP tests + browser harnesses
+├── CV_Demonstration.ipynb  # Colab / Jupyter walkthrough
+├── PROJECT_REPORT.md       # Academic report & viva notes
+└── CHANGELOG.md
 ```
 
 ## Validation
-
-Run the Python tests at the repository root:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The original Python tests cover valid/invalid samples, grayscale processing, rotation, perspective and grading, and the local HTTP interface. The browser validation harnesses in `tests/browser/` cover static browser processing, uploaded-key verification, a 50-student batch, score accuracy and result persistence. For browser QA, serve `web/` and temporarily copy the wanted harness into `web/qa.html`, open it, then remove the copied file. The tests use synthetic sheets and should not be treated as measured real-world exam accuracy.
+21 automated tests cover exact demo grading (16/20), rotation, perspective warp,
+50-question/five-option sheets, blank sheets, negative marking, invalid-input
+rejection, board grade bands, Pass/Fail at default and custom pass marks, the HTTP
+API (`/api/grade`, `/api/template`, `/api/meta`, `/api/demo`) and board UI presence.
+Browser harnesses in `tests/browser/` cover static browser processing, uploaded-key
+verification and a 50-student batch. Tests use synthetic sheets and must not be read
+as measured real-world exam accuracy — validate on printed, hand-filled,
+photographed sheets before official use.
 
-## Limitations and privacy
+## Limitations & privacy
 
-- Uses ExamVision-generated templates only; arbitrary form layouts and descriptive answers are not supported.
-- Names and student IDs are entered manually; the system does not perform handwriting OCR.
-- Cropped markers, severe blur, shadow or faint marks may require recapture or teacher verification.
-- Results are stored in the browser rather than in a central database. Export CSV to keep a backup.
-- Browser-only processing does not send images to an external service; Python mode processes them on your local machine.
-- This is an academic prototype. Verify real printed-and-scanned sheets and all ambiguous results before relying on it for real grades.
+- ExamVision-generated templates only; arbitrary layouts and descriptive answers are
+  not supported. Names/roll numbers are entered manually (no handwriting OCR).
+- Cropped markers, severe blur, shadow or faint marks may need a rescan or manual
+  review; ambiguous responses are always flagged rather than guessed.
+- Results are stored in the browser on the local device — export CSV/gazette for
+  official records. No image or result is sent to any external service.
+- Academic/board prototype: verify ambiguous results before publishing real grades.
 
-## Dependencies and credits
+## Roadmap
 
-Python: OpenCV, NumPy, Pillow. Browser: OpenCV.js and jsPDF (bundled upstream license notices in `web/vendor/`). Original project-specific code and documentation by the ExamVision project team.
+- Roll-number bubble-grid OCR for automatic candidate identification.
+- Multi-subject result compilation and consolidated board gazette.
+- PDF scan ingestion and centre-wise result segregation.
+- Optional secure multi-user deployment with role-based examiner access.
+- Large printed-sheet validation study with published accuracy metrics.
+
+## Dependencies & credits
+
+Python: OpenCV, NumPy, Pillow. Browser: OpenCV.js and jsPDF (bundled upstream license
+notices in `web/vendor/`). Project design, code and documentation by the ExamVision
+project team. See [CHANGELOG.md](CHANGELOG.md) for release history.

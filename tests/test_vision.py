@@ -36,6 +36,27 @@ class VisionTests(unittest.TestCase):
         with self.assertRaises(ValueError):vision.evaluate(np.full((1000,800,3),255,np.uint8),server.DEMO_KEY)
     def test_wrong_template_configuration(self):
         with self.assertRaises(ValueError):vision.evaluate(get_sheet(20,4),list("ABCD"*4),4)
+    def test_grade_bands(self):
+        cases={100:'A+',90:'A+',89.9:'A',80:'A',70:'B',60:'C',50:'D',33:'E',32.9:'F',0:'F',-5:'F'}
+        for pct,grade in cases.items():self.assertEqual(vision.grade_for_percentage(pct),grade)
+    def test_result_summary_pass_fail(self):
+        demo=vision.result_summary(16,20)
+        self.assertEqual(demo,dict(percentage=80.0,grade='A',passed=True,status='Pass',pass_percentage=33.0))
+        self.assertEqual(vision.result_summary(6,20)['status'],'Fail')   # 30% < 33% default
+        self.assertEqual(vision.result_summary(7,20)['status'],'Pass')   # 35% >= 33% default
+        self.assertEqual(vision.result_summary(7,20,pass_percentage=40)['status'],'Fail')
+        with self.assertRaises(ValueError):vision.result_summary(1,0)
+        with self.assertRaises(ValueError):vision.result_summary(1,20,pass_percentage=101)
+    def test_evaluate_board_fields(self):
+        r=vision.evaluate(get_sheet(answers=server.DEMO_ANS),server.DEMO_KEY)
+        self.assertEqual((r['percentage'],r['grade'],r['status'],r['passed'],r['pass_percentage']),
+                         (80.0,'A','Pass',True,33.0))
+        strict=vision.evaluate(get_sheet(answers=server.DEMO_ANS),server.DEMO_KEY,pass_percentage=85)
+        self.assertEqual((strict['status'],strict['passed'],strict['grade']),('Fail',False,'A'))
+        blank=vision.evaluate(get_sheet(),server.DEMO_KEY)
+        self.assertEqual((blank['percentage'],blank['grade'],blank['status']),(0.0,'F','Fail'))
+        with self.assertRaises(ValueError):
+            vision.evaluate(get_sheet(),server.DEMO_KEY,pass_percentage=-1)
     def test_invalid_key(self):
         with self.assertRaises(ValueError):vision.evaluate(get_sheet(),['Z']*20)
 
