@@ -57,6 +57,42 @@ class VisionTests(unittest.TestCase):
         self.assertEqual((blank['percentage'],blank['grade'],blank['status']),(0.0,'F','Fail'))
         with self.assertRaises(ValueError):
             vision.evaluate(get_sheet(),server.DEMO_KEY,pass_percentage=-1)
+    def test_qr_identity_roundtrip(self):
+        im=cv2.cvtColor(np.asarray(vision.sheet(20,4,"Physics",answers=server.DEMO_ANS,
+            name="Ali Raza",student_id="1042",qr=True)),cv2.COLOR_RGB2BGR)
+        identity=vision.decode_qr(im)
+        self.assertEqual((identity["student_id"],identity["name"]),("1042","Ali Raza"))
+        r=vision.evaluate(im,server.DEMO_KEY)
+        self.assertEqual(r["score"],16)
+        self.assertEqual(r["identity"]["student_id"],"1042")
+    def test_no_qr_identity_is_none(self):
+        r=vision.evaluate(get_sheet(answers=server.DEMO_ANS),server.DEMO_KEY)
+        self.assertIsNone(r["identity"])
+        self.assertEqual(r["score"],16)
+    def test_qr_payload_parsing(self):
+        self.assertIsNone(vision.parse_qr_payload("https://example.com"))
+        self.assertIsNone(vision.parse_qr_payload(""))
+        parsed=vision.parse_qr_payload(vision.qr_payload("7","A|B","Exam"))
+        self.assertEqual((parsed["student_id"],parsed["name"]),("7","A/B"))
+    def test_dmc_aggregate(self):
+        def rec(roll,name,subject,score,date="2026-01-01"):
+            return dict(student_id=roll,name=name,subject=subject,exam=subject,score=score,
+                        maximum=20,percentage=score*5,grade=vision.grade_for_percentage(score*5),
+                        passed=score*5>=33,status="Pass" if score*5>=33 else "Fail",date=date,
+                        class_level="Class 10")
+        rows=vision.dmc_aggregate([
+            rec("1001","Ali","English",18),rec("1001","Ali","Math",6),
+            rec("1002","Fatima","English",16),rec("1002","Fatima","Math",17),
+            rec("1001","Ali","English",10,date="2025-01-01"),  # older, must be replaced
+            rec("1003","Usman","English",19),                   # missing Math
+        ])
+        self.assertEqual([r["student_id"] for r in rows],["1003","1002","1001"])
+        ali=rows[2]
+        self.assertEqual((ali["obtained"],ali["total"],ali["percentage"]), (24,40,60.0))
+        self.assertEqual(ali["grade"],"C")
+        self.assertFalse(ali["all_subjects_passed"])  # Math 30% fails
+        self.assertEqual(rows[0]["subject_count"],1)
+        self.assertEqual(rows[0]["position"],1)
     def test_invalid_key(self):
         with self.assertRaises(ValueError):vision.evaluate(get_sheet(),['Z']*20)
 

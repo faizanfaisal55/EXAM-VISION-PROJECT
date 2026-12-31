@@ -1,9 +1,9 @@
 "use strict";
-/* ExamVision v3.0 layer: dashboard, roster, profiles, key editor, results
+/* ExamVision v3+v4 layer: dashboard, roster, profiles, key editor, results
    management, analytics, settings, help, animations, theme, PWA.
    Loaded after app.js; wraps v2 functions without breaking their contracts. */
 (function(){
-const V3_VERSION="3.0.0";
+const V3_VERSION="4.0.0";
 const prefsKey="examvision-prefs-v3", rosterKey="examvision-roster-v3",
       profilesKey="examvision-profiles-v3", onboardKey="examvision-onboarded-v3";
 const loadJSON=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v??f}catch{return f}};
@@ -498,7 +498,7 @@ async function importBackup(file){
 
 /* ---------- Help / shortcuts ---------- */
 function openHelp(){
-  openModal("<h2>ExamVision v3.0 — Help</h2>"+
+  openModal("<h2>ExamVision v4.0 — Help</h2>"+
    "<p><b>Workflow:</b> Dashboard → Grade sheets (setup + key + sheets) → review overrides → "+
    "Results &amp; analytics → Gazette print/export. Roster names auto-match sheet filenames containing the roll number.</p>"+
    "<p><b>Keyboard:</b> <kbd>1</kbd>–<kbd>8</kbd> pages · <kbd>D</kbd> demo · <kbd>T</kbd> theme · "+
@@ -638,7 +638,7 @@ function initV3(){
   $("copySummaryBtn").onclick=async()=>{
     const st=stats(saved);
     const text=st?$("exam").value+" — "+saved.length+" student(s), average "+st.average.toFixed(1)+
-      "%, pass "+st.passPct.toFixed(1)+"%, highest "+st.highest.toFixed(1)+"% (ExamVision v3.0)"
+      "%, pass "+st.passPct.toFixed(1)+"%, highest "+st.highest.toFixed(1)+"% (ExamVision v4.0)"
       :"No saved results yet.";
     try{await navigator.clipboard.writeText(text);toast("Summary copied to clipboard","success")}
     catch{const ta=document.createElement("textarea");ta.value=text;document.body.append(ta);

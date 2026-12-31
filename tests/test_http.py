@@ -42,7 +42,7 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(r["counts"]["blank"]+r["counts"]["review"]+r["counts"]["multiple"],0)
     def test_meta_endpoint(self):
         meta=json.load(self.get("/api/meta"))
-        self.assertEqual(meta["version"],"3.0.0")
+        self.assertEqual(meta["version"],"4.0.0")
         self.assertEqual(meta["default_pass_percentage"],33.0)
         self.assertEqual(meta["grade_bands"][0],{"minimum":90,"grade":"A+"})
         self.assertEqual(meta["max_batch"],100)
@@ -57,15 +57,34 @@ class HTTPTests(unittest.TestCase):
     def test_board_ui_present(self):
         html=self.get("/").read()
         for marker in [b"Board / Institution name",b"Exam centre code",b"Pass percentage",
-                       b"Gazette / Merit list",b"Grade distribution",b"v3.0",
+                       b"Gazette / Merit list",b"Grade distribution",b"v4.0",
                        b"Dashboard",b"Student roster",b"Exam profile",b"Create key manually",
                        b"Position holders",b"Settings",b"manifest.webmanifest",b"app-v3.js"]:
             self.assertIn(marker,html)
     def test_v3_assets(self):
         self.assertIn(b"ExamVisionV3",self.get("/app-v3.js").read())
-        self.assertIn(b"examvision-v3",self.get("/sw.js").read())
+        self.assertIn(b"examvision-v4",self.get("/sw.js").read())
         self.assertIn(b'"short_name": "ExamVision"',self.get("/manifest.webmanifest").read())
         self.assertIn(b"<svg",self.get("/favicon.svg").read())
+    def test_v4_ui_and_assets(self):
+        html=self.get("/").read()
+        for marker in [b"Scan with camera",b"DMC (All subjects)",b"Detailed Marks Certificate",
+                       b"langToggle",b"templateQr",b"Per-student QR sheets",b"app-v4.js",
+                       "اردو".encode()]:
+            self.assertIn(marker,html)
+        v4=self.get("/app-v4.js").read()
+        for marker in [b"getUserMedia",b"locateMarkers",b"dmcAggregate",b"applyLanguage"]:
+            self.assertIn(marker,v4)
+        self.assertIn(b"qr code generator",self.get("/vendor/qrcode.js").read()[:200].lower())
+    def test_identity_endpoint_and_qr_template(self):
+        import base64,vision
+        png=vision.sheet_bytes(20,4,"Physics","PNG",name="Ali Raza",student_id="1042",qr=True)
+        data={"image":"data:image/png;base64,"+base64.b64encode(png).decode()}
+        req=urllib.request.Request(self.url+"/api/identity",data=json.dumps(data).encode(),
+            headers={"Content-Type":"application/json"})
+        identity=json.load(urllib.request.urlopen(req))["identity"]
+        self.assertEqual((identity["student_id"],identity["name"]),("1042","Ali Raza"))
+        self.assertTrue(self.get("/api/template?n=20&choices=4&format=png&qr=1&name=Ali&student_id=1042").read().startswith(b"\x89PNG"))
     def test_invalid(self):
         req=urllib.request.Request(self.url+"/api/grade",data=b'{"image":"broken","key":["A"]}',headers={"Content-Type":"application/json"})
         with self.assertRaises(urllib.error.HTTPError) as context:urllib.request.urlopen(req)

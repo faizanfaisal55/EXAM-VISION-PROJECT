@@ -4,6 +4,36 @@ All notable changes to ExamVision are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [4.0.0] — 2026-12-31
+
+Camera scanning, QR identity, Urdu interface and multi-subject DMC.
+
+### Added
+- **Camera live scan** (`getUserMedia`, rear camera preferred): live preview
+  with alignment-guide overlay, OpenCV marker-detection auto-capture with
+  stability check, manual capture, torch toggle where supported,
+  retake/accept/scan-another flow, and clear permission-denied / no-camera /
+  insecure-context guidance. Tracks stop on close.
+- **QR student auto-identification**: optional QR block on generated sheets
+  encoding roll number, name and exam; per-student QR sheet PDF for the whole
+  roster; QR decoding on upload, camera scan and grading (OpenCV
+  `QRCodeDetector` in Python and browser engines; `/api/identity` endpoint);
+  identity auto-fills queue/result name and roll number. QR encoder vendored
+  locally (qrcode-generator, MIT — see `web/vendor/qrcode-license.txt`).
+  Sheets without QR are unaffected.
+- **Urdu/English language toggle**: full main-UI Urdu translation with RTL
+  layout, persisted preference, settings-page selector.
+- **Multi-subject DMC page**: per-student aggregation across subjects by roll
+  number, grand total, overall grade/status, per-subject pass flags, class
+  position, printable board-style DMC (single/all), CSV export and sample
+  multi-subject data. Aggregation logic shared by Python
+  (`vision.dmc_aggregate`) and browser (`ExamVision.dmcAggregate`) with tests.
+- Tests: QR round-trip/identity, no-QR regression, DMC aggregation, v4 UI
+  markers, identity endpoint (28 tests total).
+
+### Changed
+- Version bumped to 4.0.0 across engines, API, UI, PWA cache and docs.
+
 ## [3.0.0] — 2026-12-31
 
 ExamVision becomes an animated, fully functional examination tool.

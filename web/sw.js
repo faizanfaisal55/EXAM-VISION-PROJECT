@@ -1,12 +1,12 @@
-/* ExamVision v3.0 service worker — offline app shell.
+/* ExamVision v4.0 service worker — offline app shell.
    Relative URLs only, so it works on the GitHub Pages subpath
    (/EXAM-VISION-PROJECT/) and on localhost. API calls are never cached. */
 "use strict";
-const CACHE = "examvision-v3.0.0";
+const CACHE = "examvision-v4.0.0";
 const SHELL = [
-  ".", "index.html", "style.css", "app.js", "app-v3.js", "vision-web.js",
+  ".", "index.html", "style.css", "app.js", "app-v3.js", "app-v4.js", "vision-web.js",
   "runtime.js", "favicon.svg", "manifest.webmanifest",
-  "vendor/jspdf.umd.min.js",
+  "vendor/jspdf.umd.min.js", "vendor/qrcode.js",
   "samples/sample-answer-key.csv", "samples/sample-answer-key.png",
   "samples/sample-marked-sheet.png", "samples/sample-perspective.jpg"
 ];

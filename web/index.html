@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ExamVision v3.0 | Board Examination Assessment System</title>
+<title>ExamVision v4.0 | Board Examination Assessment System</title>
 <meta name="theme-color" content="#0a1f3c">
-<meta name="description" content="ExamVision v3.0 — animated board-grade OMR answer-sheet evaluation, merit gazette and analytics.">
+<meta name="description" content="ExamVision v4.0 — animated board-grade OMR answer-sheet evaluation, merit gazette and analytics.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
@@ -13,7 +13,7 @@
 <body>
 <aside class="sidebar">
   <div class="brand"><span class="brandmark">EV<span>.</span></span>
-    <div><b>ExamVision</b><small>Board Assessment System · v3.0</small></div>
+    <div><b>ExamVision</b><small>Board Assessment System · v4.0</small></div>
   </div>
   <div class="navlabel">EXAMINATION WING</div>
   <nav>
@@ -23,23 +23,25 @@
     <button class="nav" data-page="template"><span>▤</span> Sheet designer</button>
     <button class="nav" data-page="history"><span>▥</span> Results &amp; analytics</button>
     <button class="nav" data-page="gazette"><span>♛</span> Gazette / Merit list</button>
+    <button class="nav" data-page="dmc"><span>▦</span> DMC (All subjects)</button>
     <button class="nav" data-page="guide"><span>◎</span> Guide &amp; CV pipeline</button>
     <button class="nav" data-page="settings"><span>⚙</span> Settings</button>
   </nav>
   <div class="sidebarfoot"><i></i> Secure local processing<br>
     <small>Images never leave this device</small>
-    <div class="versiontag">ExamVision v3.0.0</div>
+    <div class="versiontag">ExamVision v4.0.0</div>
   </div>
 </aside>
 
 <main>
 <header>
   <div>
-    <div class="eyebrow">EXAMVISION v3.0 / BOARD EXAMINATION SYSTEM</div>
+    <div class="eyebrow">EXAMVISION v4.0 / BOARD EXAMINATION SYSTEM</div>
     <h1 id="pageTitle">Dashboard</h1>
     <p id="pageDesc">Your examination control room: evaluations, merit, analytics and tools at a glance.</p>
   </div>
   <div class="header-actions">
+    <button class="button secondary" id="langToggle" title="English / اردو">🌐 اردو</button>
     <button class="button secondary iconbtn" id="themeToggle" title="Toggle dark / light theme" aria-label="Toggle theme">◐</button>
     <button class="button secondary iconbtn" id="helpBtn" title="Help &amp; keyboard shortcuts (?)">?</button>
     <button class="button secondary" id="demoBtn">▷ Run sample demo</button>
@@ -49,7 +51,7 @@
 
 <section id="dashboard" class="page">
   <div class="onboard" id="onboardTip" hidden>
-    <div><b>Welcome to ExamVision v3.0 👋</b>
+    <div><b>Welcome to ExamVision v4.0 👋</b>
       <p>1) Set up your board &amp; exam → 2) Upload or build the answer key → 3) Drop student sheets → 4) Publish the gazette.
       Press <kbd>?</kbd> anytime for shortcuts.</p></div>
     <button class="button secondary" id="dismissOnboard">Got it</button>
@@ -63,6 +65,7 @@
         <button class="button gold" data-goto="grade">＋ New evaluation</button>
         <button class="button ghostlight" id="heroDemoBtn">▷ Run sample demo</button>
         <button class="button ghostlight" data-goto="gazette">♛ View gazette</button>
+        <button class="button ghostlight" id="heroScanBtn">📷 Scan with camera</button>
       </div>
     </div>
     <div class="hero-stats">
@@ -81,6 +84,8 @@
         <button class="quick" data-goto="template"><span>▤</span><b>Sheet designer</b><small>Printable blank templates</small></button>
         <button class="quick" data-goto="history"><span>▥</span><b>Results &amp; analytics</b><small>Grades, difficulty, podium</small></button>
         <button class="quick" data-goto="gazette"><span>♛</span><b>Gazette</b><small>Merit list, print-ready</small></button>
+        <button class="quick" id="quickScanBtn"><span>📷</span><b>Scan with camera</b><small>Live scan with auto-capture</small></button>
+        <button class="quick" data-goto="dmc"><span>▦</span><b>DMC</b><small>All-subject result cards</small></button>
         <button class="quick" id="sampleBatchInfo"><span>⬇</span><b>50-student sample</b><small>How to run the test batch</small></button>
       </div>
       <div class="statusline" id="systemStatus">Checking engine…</div>
@@ -224,6 +229,7 @@
         <p>or select images from your device</p>
         <button class="button secondary" id="chooseBtn">Browse files</button>
       </div>
+      <div class="actions" style="margin:12px 0 4px"><button class="button gold" id="scanCameraBtn">📷 Scan with camera</button><span class="hint">Live preview, alignment guide &amp; auto-capture. QR sheets identify the student automatically.</span></div>
       <div class="queue-toolbar"><strong id="queueCount">0 / 100 sheets</strong>
         <button class="textbutton" id="clearQueue" hidden>Clear queue</button></div>
       <div id="queue" class="queue"></div>
@@ -304,8 +310,15 @@
         <div class="field"><label>&nbsp;</label>
           <button class="button secondary full" id="printBlanksBtn">Print blank sheets</button></div>
       </div>
-      <p class="hint">Preview updates live as you change the setup. Print at fit-to-page or actual size; preserve all four markers. Fill circles using a dark pen
-        or pencil. Student ID is entered manually when grading.</p>
+      <label class="checkrow"><input type="checkbox" id="templateQr" checked> Embed student QR code (auto-identification)</label>
+      <div class="pair">
+        <div class="field"><label for="templateStudent">Preview student (from roster)</label>
+          <select id="templateStudent"><option value="">— Sample student —</option></select></div>
+        <div class="field"><label>&nbsp;</label>
+          <button class="button secondary full" id="rosterSheetsPdfBtn">⬇ Per-student QR sheets (PDF)</button></div>
+      </div>
+      <p class="hint">With QR enabled, every roster student gets a personal sheet; scanning it fills name &amp; roll number automatically. Preview updates live as you change the setup. Print at fit-to-page or actual size; preserve all four markers. Fill circles using a dark pen
+        or pencil. QR sheets identify students automatically; plain sheets still work with manual ID entry.</p>
     </div>
     <div class="panel"><h2>Sheet preview</h2><img id="sheetPreview" alt="Printable answer sheet"></div>
   </div>
@@ -401,8 +414,26 @@
       <thead><tr><th>Position</th><th>Roll / Student ID</th><th>Student</th><th>Obtained</th><th>Total</th><th>Percentage</th><th>Grade</th><th>Status</th></tr></thead>
       <tbody id="gazetteRows"></tbody></table></div>
     </div>
-    <p class="hint gazette-foot">Generated by ExamVision v3.0 · Computer-vision OMR evaluation · Verify ambiguous
+    <p class="hint gazette-foot">Generated by ExamVision v4.0 · Computer-vision OMR evaluation · Verify ambiguous
       responses before official publication.</p>
+  </div>
+</section>
+
+<section id="dmc" class="page" hidden>
+  <div class="sectionhead">
+    <div><h2>Detailed Marks Certificate (DMC)</h2>
+      <p>All subjects combined per student, ranked by grand total. Results are matched by roll number.</p></div>
+    <div class="actions">
+      <button class="button secondary" id="dmcSampleBtn">Load sample multi-subject data</button>
+      <button class="button secondary" id="dmcExportBtn">Export DMC CSV</button>
+      <button class="button secondary" id="dmcPrintAllBtn">Print all DMCs</button>
+    </div>
+  </div>
+  <div class="metrics metrics4" id="dmcStats"></div>
+  <div class="panel"><div class="tablewrap"><table class="gazette-table">
+    <thead><tr><th>Position</th><th>Roll</th><th>Student</th><th>Subjects</th><th>Grand total</th><th>Percentage</th><th>Grade</th><th>Result</th><th></th></tr></thead>
+    <tbody id="dmcRows"></tbody></table></div>
+    <p class="hint">Click a student to view and print their board-style DMC with subject-wise marks. Missing subjects are shown as “—” and excluded from the grand total.</p>
   </div>
 </section>
 
@@ -430,6 +461,14 @@
     <p class="hint"><kbd>1</kbd>–<kbd>8</kbd> switch pages · <kbd>?</kbd> help · <kbd>Esc</kbd> close dialog ·
       <kbd>D</kbd> run demo · <kbd>T</kbd> toggle theme</p>
   </div>
+  <div class="panel"><h2>What is new in v4.0</h2>
+    <div class="pipeline">
+      <article><span>📷</span><div><h3>Camera live scan</h3><p>Scan sheets with your phone or laptop camera. The alignment guide and marker detection auto-capture when the sheet is steady; manual capture, torch and retake are built in.</p></div></article>
+      <article><span>▦</span><div><h3>QR student identity</h3><p>Per-student sheets carry a QR code with roll number and name. Scanning or uploading identifies the student automatically — no manual typing, no mismatched results.</p></div></article>
+      <article><span>اردو</span><div><h3>Urdu / English interface</h3><p>Switch the full interface to Urdu with right-to-left layout from the 🌐 button, for local board and school staff.</p></div></article>
+      <article><span>▤</span><div><h3>Multi-subject DMC</h3><p>Combine every subject into a board-style Detailed Marks Certificate with grand total, overall grade and class position — printable per student or for the whole class.</p></div></article>
+    </div>
+  </div>
   <div class="panel"><h2>Scope and limitations</h2>
     <p>Supports batches of up to 100 generated 5–50 question sheets with 4 or 5 options. It does not recognize
       free-form answer sheets, handwriting, student IDs or arbitrary MCQ layouts. Severe blur, cropped markers,
@@ -443,6 +482,8 @@
   <div class="workspace">
     <div class="panel">
       <h2>Appearance &amp; behaviour</h2>
+      <div class="field"><label for="settingLanguage">Language / زبان</label>
+        <select id="settingLanguage"><option value="en">English</option><option value="ur">اردو (Urdu)</option></select></div>
       <div class="field"><label for="settingTheme">Theme</label>
         <select id="settingTheme"><option value="light">Light</option><option value="dark">Dark</option></select></div>
       <label class="checkrow"><input type="checkbox" id="settingAnimations"> Animations &amp; transitions</label>
@@ -468,10 +509,11 @@
   </div>
 </section>
 
-<footer>ExamVision v3.0 · Board Examination Assessment System · Computer Vision-Based Automated Answer Sheet Evaluation</footer>
+<footer>ExamVision v4.0 · Board Examination Assessment System · Computer Vision-Based Automated Answer Sheet Evaluation</footer>
 </main>
 <script src="runtime.js"></script>
 <script src="vendor/jspdf.umd.min.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script src="vision-web.js"></script>
 <nav class="bottomnav" aria-label="Mobile navigation">
   <button data-page="dashboard"><span>⌂</span>Home</button>
@@ -479,9 +521,11 @@
   <button data-page="roster"><span>☰</span>Roster</button>
   <button data-page="history"><span>▥</span>Results</button>
   <button data-page="gazette"><span>♛</span>Gazette</button>
+  <button data-page="dmc"><span>▦</span>DMC</button>
   <button data-page="settings"><span>⚙</span>Settings</button>
 </nav>
 <script src="app.js"></script>
 <script src="app-v3.js"></script>
+<script src="app-v4.js"></script>
 </body>
 </html>

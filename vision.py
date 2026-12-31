@@ -1,4 +1,4 @@
-"""ExamVision v3.0: board-grade optical mark recognition using classical OpenCV."""
+"""ExamVision v4.0: board-grade optical mark recognition using classical OpenCV."""
 import base64, itertools, io
 import cv2
 import numpy as np
@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 W,H=1000,1400
 ANCHORS=np.float32([[65,65],[935,65],[935,1335],[65,1335]])
 LETTERS="ABCDE"
-VERSION="3.0.0"
+VERSION="4.0.0"
 # Board-style defaults: BISE-style pass mark is 33% unless the board configures otherwise.
 DEFAULT_PASS_PERCENTAGE=33.0
 # (minimum percentage, letter grade), highest first. E aligns with the 33% pass mark.
@@ -42,11 +42,106 @@ def layout_bits(n,choices):
     payload=[int(x) for x in f"{n:06b}"]+[int(choices==5)]
     return [1,0,1]+payload+[sum(payload)%2]
 
+QR_PREFIX="EV1"
+# QR block on the sheet (x, y, size) in sheet coordinates: clear of the corner
+# markers (935,65), layout bits (y=115) and bubble grid (y>=355).
+QR_BOX=(782,142,124)
+
+def qr_payload(student_id="",name="",exam=""):
+    clean=lambda v:str(v or "").replace("|","/").strip()[:60]
+    return "|".join([QR_PREFIX,clean(student_id),clean(name),clean(exam)])
+
+def parse_qr_payload(text):
+    """Parse an ExamVision QR payload into student identity, or None."""
+    if not text or not str(text).startswith(QR_PREFIX+"|"):return None
+    parts=str(text).split("|")
+    if len(parts)<3:return None
+    return dict(student_id=parts[1].strip(),name=parts[2].strip(),
+                exam=parts[3].strip() if len(parts)>3 else "",source="qr")
+
+def qr_matrix(payload):
+    """Boolean QR module matrix for a payload (OpenCV encoder, ECC level M)."""
+    params=cv2.QRCodeEncoder_Params()
+    params.correction_level=cv2.QRCODE_ENCODER_CORRECT_LEVEL_M
+    img=cv2.QRCodeEncoder_create(params).encode(payload)
+    return img<128
+
+def decode_qr(image):
+    """Decode an ExamVision student QR from a BGR/gray image, or None.
+
+    Tries the raw image, an upscaled copy, and the known QR region of an
+    aligned sheet so photographed sheets still identify the student.
+    """
+    if image is None:return None
+    detector=cv2.QRCodeDetector()
+    candidates=[image]
+    h,w=image.shape[:2]
+    if max(h,w)<1600:
+        candidates.append(cv2.resize(image,None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC))
+    if (w,h)==(W,H):
+        x,y,size=QR_BOX
+        crop=image[max(0,y-16):y+size+16,max(0,x-16):x+size+16]
+        candidates.append(cv2.resize(crop,None,fx=4,fy=4,interpolation=cv2.INTER_CUBIC))
+    for cand in candidates:
+        try:
+            text,points,_=detector.detectAndDecode(cand)
+        except cv2.error:
+            continue
+        identity=parse_qr_payload(text)
+        if identity:return identity
+    return None
+
+def dmc_aggregate(records,pass_percentage=DEFAULT_PASS_PERCENTAGE):
+    """Aggregate saved results into per-student multi-subject DMC rows.
+
+    Records are grouped by roll number (student_id, falling back to name);
+    each subject keeps its latest result. Returns rows ranked by grand
+    total percentage with competition positions, per-subject pass flags,
+    grand total, overall percentage/grade/status.
+    """
+    students={}
+    for r in records:
+        roll=str(r.get("student_id") or "").strip()
+        key=roll or ("name:"+str(r.get("name") or "Unnamed student").strip().lower())
+        subject=str(r.get("subject") or r.get("exam") or "Subject").strip() or "Subject"
+        entry=students.setdefault(key,dict(student_id=roll,name=r.get("name") or "Unnamed student",
+                                           class_level=r.get("class_level") or "",subjects={}))
+        if r.get("name"):entry["name"]=r["name"]
+        if r.get("class_level"):entry["class_level"]=r["class_level"]
+        prev=entry["subjects"].get(subject)
+        if prev is None or str(r.get("date") or "")>=str(prev.get("date") or ""):
+            entry["subjects"][subject]=r
+    rows=[]
+    for entry in students.values():
+        subjects=[]
+        for subject in sorted(entry["subjects"]):
+            r=entry["subjects"][subject]
+            pct=float(r.get("percentage") or 0)
+            subjects.append(dict(subject=subject,exam=r.get("exam") or subject,
+                score=float(r.get("score") or 0),maximum=float(r.get("maximum") or 0),
+                percentage=round(pct,2),grade=r.get("grade") or grade_for_percentage(pct),
+                passed=bool(r.get("passed",pct>=pass_percentage)),
+                status=r.get("status") or ("Pass" if pct>=pass_percentage else "Fail")))
+        obtained=sum(x["score"] for x in subjects);total=sum(x["maximum"] for x in subjects)
+        summary=result_summary(obtained,total,pass_percentage) if total>0 else dict(
+            percentage=0,grade="F",passed=False,status="Fail",pass_percentage=float(pass_percentage))
+        rows.append(dict(student_id=entry["student_id"],name=entry["name"],
+            class_level=entry["class_level"],subjects=subjects,subject_count=len(subjects),
+            obtained=round(obtained,3),total=round(total,3),
+            all_subjects_passed=all(x["passed"] for x in subjects),**summary))
+    rows.sort(key=lambda r:(-r["percentage"],-r["obtained"],r["name"].lower()))
+    position=0;previous=None
+    for i,row in enumerate(rows):
+        if previous is None or row["percentage"]!=previous:
+            position=i+1;previous=row["percentage"]
+        row["position"]=position
+    return rows
+
 def font(size,bold=False):
     try: return ImageFont.truetype("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf",size)
     except OSError: return ImageFont.load_default(size=size)
 
-def sheet(n=20, choices=4, title="Computer Vision • Sample Exam", answers=None, name="", student_id=""):
+def sheet(n=20, choices=4, title="Computer Vision • Sample Exam", answers=None, name="", student_id="", qr=False, exam=""):
     validate(n,choices)
     im=Image.new("RGB",(W,H),"white"); d=ImageDraw.Draw(im)
     for x,y in ANCHORS.astype(int): d.rectangle((x-22,y-22,x+22,y+22),fill="black")
@@ -54,10 +149,24 @@ def sheet(n=20, choices=4, title="Computer Vision • Sample Exam", answers=None
     for j,bit in enumerate(layout_bits(n,choices)):
         x=690+j*17
         d.rectangle((x-5,115,x+5,125),fill="black" if bit else "white",outline="black")
+    payload=qr_payload(student_id,name,exam or title) if qr else None
     d.text((110,160),title[:65],font=font(24),fill="#142d43")
     d.text((110,206),f"Name: {name or '________________________'}",font=font(22),fill="black")
-    d.text((550,206),f"ID: {student_id or '____________'}",font=font(22),fill="black")
-    d.text((110,252),f"{n} questions  |  {choices} choices  |  Fill one circle completely per question.",font=font(20),fill="black")
+    if not payload:
+        d.text((550,206),f"ID: {student_id or '____________'}",font=font(22),fill="black")
+    else:
+        d.text((550,206),f"ID: {student_id or '____________'}",font=font(22),fill="black")
+    d.text((110,252),f"{n} questions  |  {choices} choices  |  Fill one circle completely per question." if not payload else f"{n} questions  |  {choices} choices  |  Fill one circle per question.",font=font(20),fill="black")
+    if payload:
+        # White quiet-zone panel first so header text never touches the code.
+        qx,qy,qsize=QR_BOX
+        d.rectangle((qx-10,qy-10,qx+qsize+10,qy+qsize+10),fill="white",outline="#c9a227",width=2)
+        matrix=qr_matrix(payload); modules=len(matrix); cell=qsize/modules
+        for r in range(modules):
+            for c in range(modules):
+                if matrix[r,c]:
+                    d.rectangle((qx+c*cell,qy+r*cell,qx+(c+1)*cell,qy+(r+1)*cell),fill="black")
+        d.text((qx+qsize/2,qy+qsize+16),str(student_id or ""),anchor="ma",font=font(15,True),fill="#10263b")
     d.line((110,295,890,295),fill="#aab1b9",width=2)
     rows=(n+1)//2
     for col in range(2):
@@ -71,8 +180,8 @@ def sheet(n=20, choices=4, title="Computer Vision • Sample Exam", answers=None
     d.text((110,1300),"Keep all four black corner markers visible. Do not fold or crop.",font=font(16),fill="black")
     return im
 
-def sheet_bytes(n,choices,title,fmt="PNG"):
-    buf=io.BytesIO(); sheet(n,choices,title).save(buf,format=fmt,resolution=120.0); return buf.getvalue()
+def sheet_bytes(n,choices,title,fmt="PNG",name="",student_id="",qr=False):
+    buf=io.BytesIO(); sheet(n,choices,title,name=name,student_id=student_id,qr=qr,exam=title).save(buf,format=fmt,resolution=120.0); return buf.getvalue()
 
 def encode(im):
     ok,b=cv2.imencode(".jpg",im,[int(cv2.IMWRITE_JPEG_QUALITY),85])
@@ -184,4 +293,5 @@ def evaluate(image,key,choices=4,points=1.0,penalty=0.0,threshold=.44,pass_perce
     score=counts["correct"]*points-counts["incorrect"]*penalty
     thresholded=cv2.adaptiveThreshold(cv2.GaussianBlur(gray,(5,5),0),255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C,cv2.THRESH_BINARY_INV,41,9)
     summary=result_summary(score,n*points,pass_percentage)
-    return dict(rows=rows,counts=counts,score=round(score,3),maximum=n*points,alignment=round(alignment,3),version=VERSION,images=dict(markers=encode(marked),aligned=encode(warped),threshold=encode(thresholded),graded=encode(overlay)),**summary)
+    identity=decode_qr(image) or decode_qr(warped)
+    return dict(identity=identity,rows=rows,counts=counts,score=round(score,3),maximum=n*points,alignment=round(alignment,3),version=VERSION,images=dict(markers=encode(marked),aligned=encode(warped),threshold=encode(thresholded),graded=encode(overlay)),**summary)

@@ -152,7 +152,7 @@ async function grade(){
       try{
         const image=item.source?await readFile(item.source):item.image;
         const data=await ExamVision.evaluate({...s,image});
-        const record=ensureFields({...data,uid:globalThis.crypto?.randomUUID?.()||Date.now()+"-"+i,name:item.name||"Unnamed student",student_id:item.student_id,exam:s.exam,points:s.points,penalty:s.penalty,choices:s.choices,key:s.key,board:s.board,session:s.session,year:s.year,class_level:s.class_level,subject:s.subject,centre_code:s.centre_code,date:new Date().toISOString(),saved:false});
+        const record=ensureFields({...data,uid:globalThis.crypto?.randomUUID?.()||Date.now()+"-"+i,name:(data.identity&&data.identity.name)||item.name||"Unnamed student",student_id:(data.identity&&data.identity.student_id)||item.student_id,exam:s.exam,points:s.points,penalty:s.penalty,choices:s.choices,key:s.key,board:s.board,session:s.session,year:s.year,class_level:s.class_level,subject:s.subject,centre_code:s.centre_code,date:new Date().toISOString(),saved:false});
         batchResults.push(record);success++;markQueue(item,"done");
       }catch(e){const reason=e?.message||"Unable to read sheet";errors.push(item.file+": "+reason);markQueue(item,"error",reason)}
       done++;progress(total,done,success,errors.length,"Evaluating sheets");await yieldUI()

@@ -1,8 +1,8 @@
-/* ExamVision v3.0 web runtime: browser OpenCV.js port of vision.py (identical result fields). */
+/* ExamVision v4.0 web runtime: browser OpenCV.js port of vision.py (identical result fields). */
 "use strict";
 window.ExamVision = (() => {
   const W=1000,H=1400,L="ABCDE",anchors=[[65,65],[935,65],[935,1335],[65,1335]];
-  const VERSION="3.0.0",DEFAULT_PASS_PERCENTAGE=33; // BISE-style default pass mark
+  const VERSION="4.0.0",DEFAULT_PASS_PERCENTAGE=33; // BISE-style default pass mark
   const GRADE_BANDS=[[90,"A+"],[80,"A"],[70,"B"],[60,"C"],[50,"D"],[33,"E"],[0,"F"]];
   function gradeFor(percentage){for(const [min,g] of GRADE_BANDS)if(percentage>=min)return g;return "F"}
   function resultSummary(score,maximum,passPercentage=DEFAULT_PASS_PERCENTAGE){
@@ -10,6 +10,65 @@ window.ExamVision = (() => {
     if(!(passPercentage>=0&&passPercentage<=100))throw Error("Pass percentage must be between 0 and 100.");
     const percentage=Math.round(10000*score/maximum)/100,passed=percentage>=passPercentage;
     return {percentage,grade:gradeFor(percentage),passed,status:passed?"Pass":"Fail",pass_percentage:Number(passPercentage)};
+  }
+  const QR_BOX={x:782,y:142,size:124};
+  function qrPayload(studentId="",name="",exam=""){
+    const clean=v=>String(v||"").replace(/\|/g,"/").trim().slice(0,60);
+    return ["EV1",clean(studentId),clean(name),clean(exam)].join("|");
+  }
+  function parseQrPayload(text){
+    if(!text||!String(text).startsWith("EV1|"))return null;
+    const parts=String(text).split("|");
+    if(parts.length<3)return null;
+    return {student_id:parts[1].trim(),name:parts[2].trim(),exam:(parts[3]||"").trim(),source:"qr"};
+  }
+  function drawQr(g,payload){
+    if(typeof qrcode!=="function")return false;
+    try{
+      const qr=qrcode(0,"M");qr.addData(payload);qr.make();
+      const n=qr.getModuleCount(),{x,y,size}=QR_BOX,cell=size/n;
+      g.fillStyle="white";g.fillRect(x-10,y-10,size+20,size+20);
+      g.strokeStyle="#c9a227";g.lineWidth=2;g.strokeRect(x-10,y-10,size+20,size+20);
+      g.fillStyle="#000";
+      for(let r=0;r<n;r++)for(let c=0;c<n;c++)
+        if(qr.isDark(r,c))g.fillRect(x+c*cell,y+r*cell,Math.ceil(cell),Math.ceil(cell));
+      return true;
+    }catch{return false}
+  }
+  function dmcAggregate(records,passPercentage=DEFAULT_PASS_PERCENTAGE){
+    const students=new Map();
+    for(const r of records||[]){
+      const roll=String(r.student_id||"").trim();
+      const key=roll||("name:"+String(r.name||"Unnamed student").trim().toLowerCase());
+      const subject=String(r.subject||r.exam||"Subject").trim()||"Subject";
+      if(!students.has(key))students.set(key,{student_id:roll,name:r.name||"Unnamed student",
+        class_level:r.class_level||"",subjects:new Map()});
+      const entry=students.get(key);
+      if(r.name)entry.name=r.name;
+      if(r.class_level)entry.class_level=r.class_level;
+      const prev=entry.subjects.get(subject);
+      if(!prev||String(r.date||"")>=String(prev.date||""))entry.subjects.set(subject,r);
+    }
+    const rows=[...students.values()].map(entry=>{
+      const subjects=[...entry.subjects.keys()].sort().map(subject=>{
+        const r=entry.subjects.get(subject),pct=Number(r.percentage)||0;
+        return {subject,exam:r.exam||subject,score:Number(r.score)||0,maximum:Number(r.maximum)||0,
+          percentage:Math.round(pct*100)/100,grade:r.grade||gradeFor(pct),
+          passed:r.passed!==undefined?!!r.passed:pct>=passPercentage,
+          status:r.status||(pct>=passPercentage?"Pass":"Fail")};
+      });
+      const obtained=subjects.reduce((a,x)=>a+x.score,0),total=subjects.reduce((a,x)=>a+x.maximum,0);
+      const summary=total>0?resultSummary(obtained,total,passPercentage)
+        :{percentage:0,grade:"F",passed:false,status:"Fail",pass_percentage:passPercentage};
+      return {student_id:entry.student_id,name:entry.name,class_level:entry.class_level,subjects,
+        subject_count:subjects.length,obtained:Math.round(obtained*1000)/1000,
+        total:Math.round(total*1000)/1000,
+        all_subjects_passed:subjects.every(x=>x.passed),...summary};
+    });
+    rows.sort((a,b)=>b.percentage-a.percentage||b.obtained-a.obtained||a.name.localeCompare(b.name));
+    let position=0,previous=null;
+    rows.forEach((row,i)=>{if(previous===null||row.percentage!==previous){position=i+1;previous=row.percentage}row.position=position});
+    return rows;
   }
   let cvPromise=null;
   async function loadBundledCV(){
@@ -47,13 +106,14 @@ window.ExamVision = (() => {
   function bits(n,c){const p=n.toString(2).padStart(6,"0").split("").map(Number).concat(Number(c===5));return [1,0,1,...p,p.reduce((a,b)=>a+b,0)%2]}
   const canvas=(w=W,h=H)=>{const a=document.createElement("canvas");a.width=w;a.height=h;return a};
   function circle(ctx,x,y,r,color,width,fill=false){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);if(fill){ctx.fillStyle=color;ctx.fill()}else{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}}
-  function sheet(n=20,c=4,title="Computer Vision • Sample Exam",answers=null,name="",id=""){
+  function sheet(n=20,c=4,title="Computer Vision • Sample Exam",answers=null,name="",id="",opts={}){
     validate(n,c);let a=canvas(),g=a.getContext("2d");g.fillStyle="white";g.fillRect(0,0,W,H);g.fillStyle="#000";anchors.forEach(([x,y])=>g.fillRect(x-22,y-22,45,45));
     g.font="bold 42px Arial";g.fillStyle="#10263b";g.textBaseline="top";g.fillText("EXAMVISION",110,100);
     bits(n,c).forEach((b,j)=>{let x=690+j*17;g.fillStyle=b?"#000":"#fff";g.fillRect(x-5,115,11,11);g.strokeStyle="#000";g.lineWidth=1;g.strokeRect(x-5,115,10,10)});
     g.font="24px Arial";g.fillStyle="#142d43";g.fillText(title.slice(0,65),110,160,780);
     g.font="22px Arial";g.fillStyle="#000";g.fillText("Name: "+(name||"________________________"),110,206,425);g.fillText("ID: "+(id||"____________"),550,206,340);
-    g.font="20px Arial";g.fillText(n+" questions  |  "+c+" choices  |  Fill one circle completely per question.",110,252,780);
+    g.font="20px Arial";g.fillText(n+" questions  |  "+c+" choices  |  Fill one circle "+(opts.qr?"":"completely ")+"per question.",110,252,780);
+    if(opts.qr&&drawQr(g,qrPayload(id,name,opts.exam||title))){g.font="bold 15px Arial";g.fillStyle="#10263b";g.textAlign="center";g.fillText(String(id||""),QR_BOX.x+QR_BOX.size/2,QR_BOX.y+QR_BOX.size+16);g.textAlign="left"}
     g.strokeStyle="#aab1b9";g.lineWidth=2;for(const y of [295,1290]){g.beginPath();g.moveTo(110,y);g.lineTo(890,y);g.stroke()}
     g.textBaseline="middle";g.textAlign="center";g.fillStyle="#000";g.font="bold 19px Arial";for(let col=0;col<2;col++)for(let j=0;j<c;j++)g.fillText(L[j],151+col*470+j*65,323);
     g.font="19px Arial";g.textAlign="right";positions(n,c).forEach((row,i)=>{g.fillStyle="#000";g.fillText(String(i+1).padStart(2,"0"),row[0][0]-35,row[0][1]);row.forEach(([x,y],j)=>circle(g,x,y,11.5,"#000",2,answers!==null&&String(answers[i]||"").includes(L[j])))});
@@ -85,6 +145,41 @@ window.ExamVision = (() => {
     if(!best||best.score<.075){if(best){best.warp.delete();best.g.delete()}throw Error("Sheet layout does not match. Confirm question count/options, and use the generated template.")}return {...best,corners};
   }
   function imageCanvas(cv,mat){const a=canvas(mat.cols,mat.rows);cv.imshow(a,mat);return a}
+  async function decodeQR(image){
+    if(window.EXAMVISION_PYTHON){
+      try{const response=await fetch("/api/identity",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({image})});const result=await response.json();
+        return response.ok?result.identity||null:null;}catch{return null}
+    }
+    try{
+      const cv=await loadCV();if(!cv||!cv.QRCodeDetector)return null;
+      const original=await decode(image),im=cv.imread(original);
+      try{
+        const detector=new cv.QRCodeDetector();
+        const tries=[im];
+        if(Math.max(im.cols,im.rows)<1600){const up=new cv.Mat();
+          cv.resize(im,up,new cv.Size(im.cols*2,im.rows*2),0,0,cv.INTER_CUBIC);tries.push(up)}
+        if(im.cols===W&&im.rows===H){
+          const crop=im.roi(new cv.Rect(QR_BOX.x-16,QR_BOX.y-16,QR_BOX.size+32,QR_BOX.size+32));
+          const up=new cv.Mat();cv.resize(crop,up,new cv.Size(crop.cols*4,crop.rows*4),0,0,cv.INTER_CUBIC);
+          tries.push(up);crop.delete();
+        }
+        for(const cand of tries){
+          try{const text=detector.detectAndDecode(cand);const identity=parseQrPayload(text);
+            if(identity)return identity;}catch{}
+        }
+        return null;
+      }finally{im.delete()}
+    }catch{return null}
+  }
+  async function locateMarkers(canvasEl){
+    /* Camera auto-capture helper: corner points or null. Never throws. */
+    try{
+      const cv=await loadCV();if(!cv)return null;
+      const im=cv.imread(canvasEl);
+      try{return locate(cv,im)}catch{return null}finally{im.delete()}
+    }catch{return null}
+  }
   async function evaluate(data){
     if(window.EXAMVISION_PYTHON){const response=await fetch("/api/grade",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw Error(result.error||"Grading failed.");return result;}
     const {image,key,choices:c=4,points=1,penalty=0,threshold:th=.44,pass_percentage:passPercentage=DEFAULT_PASS_PERCENTAGE}=data,n=key?.length;validate(n,c);if(key.some(k=>!L.slice(0,c).includes(k))||!(points>0&&points<=100&&penalty>=0&&penalty<=points&&th>=.2&&th<=.8&&passPercentage>=0&&passPercentage<=100))throw Error("Invalid grading settings.");
@@ -94,9 +189,9 @@ window.ExamVision = (() => {
         if(strong.length>1){status="multiple";answer=strong.map(j=>L[j]).join("")}else if(strong.length===1&&!border.length){answer=L[strong[0]];status=answer===key[i]?"correct":"incorrect"}else if(strong.length||border.length){status="review";answer=strong.concat(border).map(j=>L[j]).join("")}else{status="blank";answer=""}
         pos.forEach(([x,y],j)=>{if(L[j]===key[i])circle(ctx,x,y,17,"#289b28",2);if(strong.concat(border).includes(j))circle(ctx,x,y,15,status==="correct"?"#289b28":status==="incorrect"?"#dc2d1e":"#f59b00",3)});
         return {question:i+1,answer,key:key[i],status,densities:ds.map(d=>round(d))}});
-      let counts={correct:0,incorrect:0,blank:0,multiple:0,review:0};rows.forEach(r=>counts[r.status]++);let score=round(counts.correct*points-counts.incorrect*penalty);bin=threshold(cv,g);return{rows,counts,score,maximum:n*points,...resultSummary(score,n*points,passPercentage),alignment:round(alignment),version:VERSION,images:{markers:marker.toDataURL("image/jpeg",.85),aligned:aligned.toDataURL("image/jpeg",.85),threshold:imageCanvas(cv,bin).toDataURL("image/jpeg",.85),graded:overlay.toDataURL("image/jpeg",.85)}};
+      let counts={correct:0,incorrect:0,blank:0,multiple:0,review:0};rows.forEach(r=>counts[r.status]++);let score=round(counts.correct*points-counts.incorrect*penalty);bin=threshold(cv,g);let identity=null;try{const detector=new cv.QRCodeDetector();identity=parseQrPayload(detector.detectAndDecode(im))||parseQrPayload(detector.detectAndDecode(warp))}catch{}return{identity,rows,counts,score,maximum:n*points,...resultSummary(score,n*points,passPercentage),alignment:round(alignment),version:VERSION,images:{markers:marker.toDataURL("image/jpeg",.85),aligned:aligned.toDataURL("image/jpeg",.85),threshold:imageCanvas(cv,bin).toDataURL("image/jpeg",.85),graded:overlay.toDataURL("image/jpeg",.85)}};
     }finally{im.delete();if(reg){reg.g.delete();reg.warp.delete()}if(bin)bin.delete()}
   }
-  function download(n,c,title,fmt){let a=sheet(n,c,title);if(fmt==="pdf"){const {jsPDF}=window.jspdf;let doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});doc.addImage(a.toDataURL("image/png"),"PNG",5,5,200,280);doc.save("ExamVision_Answer_Sheet.pdf")}else{let link=document.createElement("a");link.href=a.toDataURL("image/png");link.download="ExamVision_Answer_Sheet.png";link.click()}}
-  return {sheet,demo,evaluate,download,loadCV,gradeFor,resultSummary,version:VERSION,defaultPassPercentage:DEFAULT_PASS_PERCENTAGE,gradeBands:GRADE_BANDS};
+  function download(n,c,title,fmt,opts={}){let a=sheet(n,c,title,null,opts.name||"",opts.id||"",opts);if(fmt==="pdf"){const {jsPDF}=window.jspdf;let doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});doc.addImage(a.toDataURL("image/png"),"PNG",5,5,200,280);doc.save("ExamVision_Answer_Sheet.pdf")}else{let link=document.createElement("a");link.href=a.toDataURL("image/png");link.download="ExamVision_Answer_Sheet.png";link.click()}}
+  return {sheet,demo,evaluate,download,loadCV,gradeFor,resultSummary,decodeQR,locateMarkers,qrPayload,parseQrPayload,dmcAggregate,version:VERSION,defaultPassPercentage:DEFAULT_PASS_PERCENTAGE,gradeBands:GRADE_BANDS};
 })();

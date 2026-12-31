@@ -1,4 +1,4 @@
-# ExamVision v3.0 — Project Report
+# ExamVision v4.0 — Project Report
 **Board Examination Assessment System — Computer Vision-Based Automated Answer Sheet Evaluation**  
 Course: Computer Vision | Capital University of Science and Technology (CUST)  
 Student: Muhammad Faizan | Registration: BAI241026
@@ -137,3 +137,29 @@ bottom navigation bar. Automated tests: 22 passing, including v3 asset and
 UI-marker checks; headless-Chrome visual verification covers dashboard
 (light/dark), grading, gazette, analytics, roster/settings and mobile layouts,
 with the demo still grading 16/20 = 80%, Grade A, Pass.
+
+## Update v4.0: camera scan, QR identity, Urdu UI, multi-subject DMC
+
+Version 4.0 adds four board-workflow capabilities on top of the v3 tool.
+(1) **Camera live scan**: `getUserMedia` capture (rear camera preferred) with
+an alignment-guide overlay; the existing OpenCV marker `locate()` runs on
+downscaled preview frames and auto-captures after consecutive stable
+detections, with manual capture, torch control where the device supports it,
+retake/accept flow, and explicit permission-denied/no-camera guidance.
+(2) **QR student auto-identification**: generated sheets can embed a QR code
+(roll number, name, exam) in the header, clear of markers, layout bits and
+bubbles; a whole roster's personal sheets export as one PDF. OpenCV
+`QRCodeDetector` in both the Python and browser engines decodes identity on
+upload, camera scan and grading (`/api/identity` in Python mode), auto-filling
+name and roll number; the QR encoder is vendored locally (MIT). Sheets without
+QR grade identically to before (regression-tested).
+(3) **Urdu/English toggle**: full main-interface Urdu translation with RTL
+layout, persisted, for local board/school staff.
+(4) **Multi-subject DMC**: saved results aggregate per student across subjects
+(matched by roll number, latest result per subject) into a board-style
+Detailed Marks Certificate with grand total, overall percentage/grade,
+per-subject pass flags, class position, print (single/all) and CSV export;
+aggregation is implemented identically in Python and JavaScript and unit
+tested. Automated tests: 28 passing, including QR round-trip identity,
+no-QR regression and DMC aggregation. Real-camera behaviour and physical
+print-and-photograph validation remain the final manual checks.

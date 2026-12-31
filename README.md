@@ -1,16 +1,16 @@
 <div align="center">
 
-# ExamVision v3.0
+# ExamVision v4.0
 
 ### Board Examination Assessment System
 **Computer Vision-Based Automated Answer Sheet Evaluation**
 
-`version 3.0.0` · `Python + OpenCV` · `Browser OpenCV.js edition` · `100% offline / local` · `No cloud API` · `No GPU required`
+`version 4.0.0` · `Python + OpenCV` · `Browser OpenCV.js edition` · `100% offline / local` · `No cloud API` · `No GPU required`
 
 *From classroom quiz to board gazette — OMR marking, grades, merit positions and
 official-style result publication in one local application.*
 
-**▶ Live app (v3.0): https://faizanfaisal55.github.io/EXAM-VISION-PROJECT/**
+**▶ Live app (v4.0): https://faizanfaisal55.github.io/EXAM-VISION-PROJECT/**
 — runs entirely in your browser (OpenCV.js), no install needed.
 The earlier v1 demo remains at
 https://examvision-assessment-studio.heapeddate8.chatgpt.site/ (owner access).
@@ -27,12 +27,29 @@ obtained marks, percentage, letter grade, Pass/Fail status, merit position, a pr
 result card, a ranked **gazette / merit list**, and full class analytics — without any
 image ever leaving the device.
 
-![ExamVision v3.0 dashboard](docs/ExamVision_Dashboard_v3.png)
-![ExamVision v3.0 gazette / merit list](docs/ExamVision_Gazette_v3.png)
+![ExamVision v4.0 dashboard](docs/ExamVision_Dashboard_v4.png)
+![ExamVision v4.0 DMC](docs/ExamVision_DMC_v4.png)
 
 ## Highlights
 
-**New in v3.0 — animated, fully functional tool**
+**New in v4.0 — camera, QR identity, Urdu UI and DMC**
+- **Camera live scan**: scan sheets with a phone/laptop camera — live preview,
+  alignment guide, marker-detection **auto-capture**, manual capture, torch,
+  retake, and graceful permission/no-camera guidance. Captured sheets join the
+  normal grading queue.
+- **QR student auto-identification**: per-student sheets carry a QR code
+  (roll number + name + exam). Generate a full class set as one PDF from the
+  roster; uploading or scanning a QR sheet fills the student's identity
+  automatically (OpenCV QR detector in both engines). Plain sheets without QR
+  grade exactly as before.
+- **Urdu / English interface**: full UI toggle with proper Urdu translations
+  and right-to-left layout, persisted across visits.
+- **Multi-subject DMC**: Detailed Marks Certificate combining every subject per
+  student (matched by roll number) with grand total, overall percentage/grade,
+  per-subject Pass/Fail, class position, printable board-style DMC per student
+  or whole class, and CSV export. Includes sample multi-subject data for demos.
+
+**v3.0 — animated, fully functional tool**
 - **Dashboard home** with animated hero stats, quick actions, recent results and system status.
 - **Student roster** with add/edit/delete, CSV import/export and automatic matching of
   sheet filenames to roll numbers.
@@ -144,8 +161,8 @@ no CDN is contacted). To reconstruct it for inspection:
    four black corner markers.
 3. **Official key** — fill one key sheet with exactly one dark mark per question and
    upload it, or upload a CSV (`question,answer`) / TXT key.
-4. **Upload sheets** — add up to 100 student sheet photos/scans (PNG/JPG/WebP,
-   ≤20 MB each); enter names and roll numbers.
+4. **Upload or scan sheets** — add up to 100 student sheet photos/scans (PNG/JPG/WebP,
+   ≤20 MB each) or use **Scan with camera**; QR sheets identify students automatically.
 5. **Evaluate** — inspect the graded overlay and question breakdown; override any
    uncertain response. Grade, Pass/Fail and merit position update immediately.
 6. **Publish** — print result cards, open **Gazette / Merit list** to print or export
@@ -162,11 +179,11 @@ Set the wrong-answer penalty to `0.25` to test negative marking.
 ## Architecture
 
 ```
-┌──────────────────────────── ExamVision v3.0 ────────────────────────────┐
+┌──────────────────────────── ExamVision v4.0 ────────────────────────────┐
 │  web/  Board UI (navy/gold, offline, no CDN)                            │
-│    index.html · app.js · style.css · vision-web.js (OpenCV.js port)     │
+│    index.html · app.js · app-v3.js · app-v4.js · vision-web.js        │
 │         │  identical result contract                                    │
-│  server.py  Local HTTP API ── /api/grade · /api/template · /api/meta    │
+│  server.py  Local HTTP API ── grade · template · meta · identity      │
 │  vision.py  Python/OpenCV OMR engine + board grading rules              │
 │    grade bands · pass mark · percentage · Pass/Fail                     │
 └──────────────────────────────────────────────────────────────────────────┘
@@ -191,10 +208,12 @@ EXAM-VISION-PROJECT/
 ├── web/                    # Board UI + browser-only edition
 │   ├── index.html          #   setup, grading, analytics, gazette pages
 │   ├── app.js              #   workflow, merit, analytics, exports
+│   ├── app-v3.js           #   dashboard, roster, profiles, settings
+│   ├── app-v4.js           #   camera scan, QR identity, Urdu RTL, DMC
 │   ├── vision-web.js       #   OpenCV.js engine (field-identical results)
 │   ├── style.css           #   navy/gold theme + print stylesheet
 │   ├── runtime.js
-│   ├── vendor/             #   OpenCV.js + jsPDF (bundled, with licenses)
+│   ├── vendor/             #   OpenCV.js + jsPDF + QR encoder (bundled, MIT licenses)
 │   └── samples/
 ├── demo/                   # Example templates, processed images, outputs
 ├── samples/                # Test-sheet packs with expected results
@@ -211,10 +230,12 @@ EXAM-VISION-PROJECT/
 python -m unittest discover -s tests -v
 ```
 
-21 automated tests cover exact demo grading (16/20), rotation, perspective warp,
+28 automated tests cover exact demo grading (16/20), rotation, perspective warp,
 50-question/five-option sheets, blank sheets, negative marking, invalid-input
-rejection, board grade bands, Pass/Fail at default and custom pass marks, the HTTP
-API (`/api/grade`, `/api/template`, `/api/meta`, `/api/demo`) and board UI presence.
+rejection, board grade bands, Pass/Fail at default and custom pass marks, QR
+identity round-trip (and no-QR regression), DMC aggregation, the HTTP API
+(`/api/grade`, `/api/template`, `/api/meta`, `/api/demo`, `/api/identity`) and
+v4 UI presence.
 Browser harnesses in `tests/browser/` cover static browser processing, uploaded-key
 verification and a 50-student batch. Tests use synthetic sheets and must not be read
 as measured real-world exam accuracy — validate on printed, hand-filled,
@@ -223,7 +244,9 @@ photographed sheets before official use.
 ## Limitations & privacy
 
 - ExamVision-generated templates only; arbitrary layouts and descriptive answers are
-  not supported. Names/roll numbers are entered manually (no handwriting OCR).
+  not supported. Identity comes from the QR code, roster matching or manual entry
+  (no handwriting OCR). Camera scan needs a secure context (HTTPS or localhost)
+  and camera permission; auto-capture quality depends on lighting and framing.
 - Cropped markers, severe blur, shadow or faint marks may need a rescan or manual
   review; ambiguous responses are always flagged rather than guessed.
 - Results are stored in the browser on the local device — export CSV/gazette for

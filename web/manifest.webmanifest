@@ -1,13 +1,18 @@
 {
-  "name": "ExamVision v3.0 — Board Examination Assessment System",
+  "name": "ExamVision v4.0 — Board Examination Assessment System",
   "short_name": "ExamVision",
-  "description": "Animated board-grade OMR answer-sheet evaluation, merit gazette and analytics. Works offline.",
+  "description": "Animated board-grade OMR evaluation with camera scan, QR student identity, Urdu/English UI, merit gazette, DMC and analytics. Works offline.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
   "background_color": "#0a1f3c",
   "theme_color": "#0a1f3c",
   "icons": [
-    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }

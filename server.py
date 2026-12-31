@@ -1,4 +1,4 @@
-"""ExamVision v3.0 local server. Run: python server.py. No cloud API or database required."""
+"""ExamVision v4.0 local server. Run: python server.py. No cloud API or database required."""
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json, urllib.parse, webbrowser, threading, argparse, mimetypes
@@ -24,12 +24,13 @@ class Handler(BaseHTTPRequestHandler):
             if url.path=="/api/template":
                 n=int(q.get("n",[20])[0]); choices=int(q.get("choices",[4])[0]);title=q.get("title",["Computer Vision Exam"])[0];fmt=q.get("format",["pdf"])[0].lower()
                 if fmt not in ("png","pdf"):raise ValueError("Unsupported format.")
-                self.send_data(vision.sheet_bytes(n,choices,title,fmt.upper()),"application/pdf" if fmt=="pdf" else "image/png",extra={"Content-Disposition":f'attachment; filename="ExamVision_Answer_Sheet.{fmt}"'})
+                self.send_data(vision.sheet_bytes(n,choices,title,fmt.upper(),name=q.get("name",[""])[0][:60],student_id=q.get("student_id",[""])[0][:30],qr=q.get("qr",["0"])[0] in ("1","true","yes")),"application/pdf" if fmt=="pdf" else "image/png",extra={"Content-Disposition":f'attachment; filename="ExamVision_Answer_Sheet.{fmt}"'})
             elif url.path=="/api/meta":
                 self.json({"name":"ExamVision","version":vision.VERSION,
                            "default_pass_percentage":vision.DEFAULT_PASS_PERCENTAGE,
                            "grade_bands":[{"minimum":m,"grade":g} for m,g in vision.GRADE_BANDS],
-                           "max_batch":100,"questions":[5,50],"choices":[4,5]})
+                           "max_batch":100,"questions":[5,50],"choices":[4,5],
+                           "features":["camera-scan","qr-identity","urdu-ui","multi-subject-dmc","gazette","analytics"]})
             elif url.path=="/api/demo":
                 im=vision.sheet(20,4,"Computer Vision • Sample Exam",DEMO_ANS,"Demo Student","BAI-001")
                 self.json({"image":vision.encode(cv2.cvtColor(np.asarray(im),cv2.COLOR_RGB2BGR)),"key":DEMO_KEY,"name":"Demo Student","student_id":"BAI-001"})
@@ -48,10 +49,12 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError,TypeError) as e:self.json({"error":str(e)},400)
     def do_POST(self):
         try:
-            if self.path!="/api/grade":self.json({"error":"Not found"},404);return
+            if self.path not in ("/api/grade","/api/identity"):self.json({"error":"Not found"},404);return
             size=int(self.headers.get("Content-Length",0))
             if not 0<size<=28_000_000:raise ValueError("Request too large or empty.")
             data=json.loads(self.rfile.read(size))
+            if self.path=="/api/identity":
+                self.json({"identity":vision.decode_qr(vision.decode(data["image"]))});return
             result=vision.evaluate(vision.decode(data["image"]),data["key"],int(data.get("choices",4)),float(data.get("points",1)),float(data.get("penalty",0)),float(data.get("threshold",.44)),float(data.get("pass_percentage",vision.DEFAULT_PASS_PERCENTAGE)))
             self.json(result)
         except (ValueError,KeyError,TypeError,cv2.error) as e:self.json({"error":str(e)},400)
