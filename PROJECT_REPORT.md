@@ -1,4 +1,4 @@
-# ExamVision v2.0 — Project Report
+# ExamVision v3.0 — Project Report
 **Board Examination Assessment System — Computer Vision-Based Automated Answer Sheet Evaluation**  
 Course: Computer Vision | Capital University of Science and Technology (CUST)  
 Student: Muhammad Faizan | Registration: BAI241026
@@ -75,7 +75,7 @@ grade distribution, and per-question difficulty (% correct; hard <40%, easy >85%
 Python 3.10+, OpenCV, NumPy, Pillow and a browser. Standard laptop CPU; no GPU or external API. Camera or scanner needed for physical answer sheets.
 
 ## 7. Testing
-The automated suite (21 tests) includes exact demo grading, a 90-degree rotation, simulated perspective warp and blur, a 50-question five-option sheet, blank sheet, negative marking, rejection of invalid inputs and a mismatched layout, plus v2.0 board-rule tests: every grade-band boundary, Pass/Fail at the default 33% and at a custom pass mark, and board fields returned by `evaluate()`. The HTTP tests verify dashboard routing, demo grading, template generation, invalid input rejection, the `/api/meta` endpoint and board UI presence. The demo produces 16 correct, 2 incorrect, 1 blank, 1 multiple, score 16/20 = 80%, grade A, Pass. Synthetic tests demonstrate correctness under the tested conditions only, not real-world accuracy.
+The automated suite (22 tests) includes exact demo grading, a 90-degree rotation, simulated perspective warp and blur, a 50-question five-option sheet, blank sheet, negative marking, rejection of invalid inputs and a mismatched layout, plus v2.0 board-rule tests: every grade-band boundary, Pass/Fail at the default 33% and at a custom pass mark, and board fields returned by `evaluate()`. The HTTP tests verify dashboard routing, demo grading, template generation, invalid input rejection, the `/api/meta` endpoint and board UI presence. The demo produces 16 correct, 2 incorrect, 1 blank, 1 multiple, score 16/20 = 80%, grade A, Pass. Synthetic tests demonstrate correctness under the tested conditions only, not real-world accuracy.
 
 Simulated robustness validation (2026-12-31, `tests/robustness_check.py`, full table in `demo/robustness_results.txt`): nine synthetic sheets with known expected scores — the demo sheet (16/20), test-pack sheets 01/02/03 and the five-option sheet 08, and four sheets from the 50-student batch (expected scores from the packs' `Expected_Results` files; the batch key was extracted from `Answer_Key.png` by OMR and verified by a 20/20 self-grade) — were each subjected to 24 conditions: baseline, mild/strong perspective warp onto a darker simulated desk, rotation (+3°, −7°, 90°), Gaussian blur (5×5/9×9/15×15), JPEG compression (quality 70/40/15), dark/bright exposure, shadow illumination gradients, Gaussian noise (σ=12/30), scaling (0.6×/1.5×), a 35 px crop keeping all four markers, low contrast, and two combined degradations. A case passed only on an exact score match, with engine rejections counted as failures. The first run scored 207/216 (95.8%): every failure was the mild-perspective case (0/9, all rejected as "markers not found"), because `locate()` used `RETR_EXTERNAL` contour retrieval and the sheet-edge loop against the darker desk enclosed and hid the interior markers. Switching `locate()` to `RETR_LIST` fixed this; the post-fix run scored 216/216 (100%) exact-score accuracy with no rejections, and all 21 unit tests still pass. The weakest condition before the fix was therefore mild perspective on a contrasting background; no other simulated degradation caused a score error. This is a simulation on synthetic sheets only — it is explicitly NOT a physical print-and-photograph test, and real pencil marks, paper texture, printer variation and camera optics remain unvalidated.
 
@@ -115,3 +115,25 @@ grade distribution, question difficulty). The interface was redesigned in a deep
 navy + gold board theme with a print stylesheet, remaining fully offline with no
 new dependencies. All v1 workflows (key upload, 100-sheet batch, sheet designer,
 history, CV pipeline, 16/20 demo) are preserved.
+
+
+## Update v3.0: animated fully functional tool
+
+Version 3.0 turns the board system into a complete examiner's tool without
+changing the computer-vision grading core. A dashboard home (animated stats,
+quick actions, recent results, system status) fronts new modules: a student
+roster with CSV import/export and filename-to-roll auto-matching; reusable
+exam profiles; a click-to-edit answer-key editor with manual key creation and
+validation; results management (search/filter/sort/multi-select, per-student
+detail with override, print single/all cards, Excel CSV, copy summary);
+batch queue reordering and retry-failed; analytics upgrades (score histogram,
+pass/fail donut, top-3 podium, analytics export); a settings page with
+dark/light theme, animation/confetti preferences, storage meter and full JSON
+backup/restore; an in-app teacher guide with keyboard shortcuts; and PWA
+offline support via a service worker. The UI is animated throughout (page
+transitions, staggered cards, animated counters/charts, toasts, modals,
+loading states, confetti) with `prefers-reduced-motion` respected and a mobile
+bottom navigation bar. Automated tests: 22 passing, including v3 asset and
+UI-marker checks; headless-Chrome visual verification covers dashboard
+(light/dark), grading, gazette, analytics, roster/settings and mobile layouts,
+with the demo still grading 16/20 = 80%, Grade A, Pass.

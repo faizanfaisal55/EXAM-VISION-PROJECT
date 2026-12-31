@@ -42,7 +42,7 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(r["counts"]["blank"]+r["counts"]["review"]+r["counts"]["multiple"],0)
     def test_meta_endpoint(self):
         meta=json.load(self.get("/api/meta"))
-        self.assertEqual(meta["version"],"2.0.0")
+        self.assertEqual(meta["version"],"3.0.0")
         self.assertEqual(meta["default_pass_percentage"],33.0)
         self.assertEqual(meta["grade_bands"][0],{"minimum":90,"grade":"A+"})
         self.assertEqual(meta["max_batch"],100)
@@ -57,8 +57,15 @@ class HTTPTests(unittest.TestCase):
     def test_board_ui_present(self):
         html=self.get("/").read()
         for marker in [b"Board / Institution name",b"Exam centre code",b"Pass percentage",
-                       b"Gazette / Merit list",b"Grade distribution",b"v2.0"]:
+                       b"Gazette / Merit list",b"Grade distribution",b"v3.0",
+                       b"Dashboard",b"Student roster",b"Exam profile",b"Create key manually",
+                       b"Position holders",b"Settings",b"manifest.webmanifest",b"app-v3.js"]:
             self.assertIn(marker,html)
+    def test_v3_assets(self):
+        self.assertIn(b"ExamVisionV3",self.get("/app-v3.js").read())
+        self.assertIn(b"examvision-v3",self.get("/sw.js").read())
+        self.assertIn(b'"short_name": "ExamVision"',self.get("/manifest.webmanifest").read())
+        self.assertIn(b"<svg",self.get("/favicon.svg").read())
     def test_invalid(self):
         req=urllib.request.Request(self.url+"/api/grade",data=b'{"image":"broken","key":["A"]}',headers={"Content-Type":"application/json"})
         with self.assertRaises(urllib.error.HTTPError) as context:urllib.request.urlopen(req)

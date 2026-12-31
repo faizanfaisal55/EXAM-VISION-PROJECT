@@ -1,16 +1,16 @@
 <div align="center">
 
-# ExamVision v2.0
+# ExamVision v3.0
 
 ### Board Examination Assessment System
 **Computer Vision-Based Automated Answer Sheet Evaluation**
 
-`version 2.0.0` · `Python + OpenCV` · `Browser OpenCV.js edition` · `100% offline / local` · `No cloud API` · `No GPU required`
+`version 3.0.0` · `Python + OpenCV` · `Browser OpenCV.js edition` · `100% offline / local` · `No cloud API` · `No GPU required`
 
 *From classroom quiz to board gazette — OMR marking, grades, merit positions and
 official-style result publication in one local application.*
 
-**▶ Live app (v2.0): https://faizanfaisal55.github.io/EXAM-VISION-PROJECT/**
+**▶ Live app (v3.0): https://faizanfaisal55.github.io/EXAM-VISION-PROJECT/**
 — runs entirely in your browser (OpenCV.js), no install needed.
 The earlier v1 demo remains at
 https://examvision-assessment-studio.heapeddate8.chatgpt.site/ (owner access).
@@ -27,10 +27,30 @@ obtained marks, percentage, letter grade, Pass/Fail status, merit position, a pr
 result card, a ranked **gazette / merit list**, and full class analytics — without any
 image ever leaving the device.
 
-![ExamVision v2.0 dashboard](docs/ExamVision_Dashboard_v2.png)
-![ExamVision v2.0 gazette / merit list](docs/ExamVision_Gazette_v2.png)
+![ExamVision v3.0 dashboard](docs/ExamVision_Dashboard_v3.png)
+![ExamVision v3.0 gazette / merit list](docs/ExamVision_Gazette_v3.png)
 
 ## Highlights
+
+**New in v3.0 — animated, fully functional tool**
+- **Dashboard home** with animated hero stats, quick actions, recent results and system status.
+- **Student roster** with add/edit/delete, CSV import/export and automatic matching of
+  sheet filenames to roll numbers.
+- **Exam profiles**: save and switch complete board/exam setups in one click.
+- **Answer-key editor**: click-to-edit uploaded keys, create a key manually without
+  uploading, validation summary and key CSV export.
+- **Results management**: search, Pass/Fail/grade filters, sorting, multi-select delete,
+  per-student detail view with manual override, print single/all result cards,
+  Excel-friendly CSV and copy-summary.
+- **Batch tools**: queue reorder, per-file status, retry-failed-only.
+- **Analytics upgrades**: animated grade distribution, score histogram, pass/fail donut,
+  top-3 position-holder podium and analytics export.
+- **Animated premium UI**: page transitions, staggered cards, animated counters and
+  charts, toasts, modals, loading states, confetti (all optional), **dark/light theme**,
+  mobile bottom navigation, keyboard shortcuts and first-visit onboarding.
+- **Settings & data**: theme/animation/confetti preferences, default pass mark, full
+  JSON backup export/import, storage meter and clear-all.
+- **PWA**: installable, offline app shell via service worker (GitHub Pages subpath safe).
 
 **Board examination workflow**
 - Board / institution name, exam session & year, class/grade level, subject and exam
@@ -142,7 +162,7 @@ Set the wrong-answer penalty to `0.25` to test negative marking.
 ## Architecture
 
 ```
-┌──────────────────────────── ExamVision v2.0 ────────────────────────────┐
+┌──────────────────────────── ExamVision v3.0 ────────────────────────────┐
 │  web/  Board UI (navy/gold, offline, no CDN)                            │
 │    index.html · app.js · style.css · vision-web.js (OpenCV.js port)     │
 │         │  identical result contract                                    │

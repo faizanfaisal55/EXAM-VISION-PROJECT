@@ -3,39 +3,131 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ExamVision v2.0 | Board Examination Assessment System</title>
+<title>ExamVision v3.0 | Board Examination Assessment System</title>
+<meta name="theme-color" content="#0a1f3c">
+<meta name="description" content="ExamVision v3.0 — animated board-grade OMR answer-sheet evaluation, merit gazette and analytics.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <aside class="sidebar">
   <div class="brand"><span class="brandmark">EV<span>.</span></span>
-    <div><b>ExamVision</b><small>Board Assessment System · v2.0</small></div>
+    <div><b>ExamVision</b><small>Board Assessment System · v3.0</small></div>
   </div>
   <div class="navlabel">EXAMINATION WING</div>
   <nav>
-    <button class="nav active" data-page="grade"><span>▣</span> Grade sheets</button>
+    <button class="nav active" data-page="dashboard"><span>⌂</span> Dashboard</button>
+    <button class="nav" data-page="grade"><span>▣</span> Grade sheets</button>
+    <button class="nav" data-page="roster"><span>☰</span> Student roster</button>
     <button class="nav" data-page="template"><span>▤</span> Sheet designer</button>
     <button class="nav" data-page="history"><span>▥</span> Results &amp; analytics</button>
     <button class="nav" data-page="gazette"><span>♛</span> Gazette / Merit list</button>
-    <button class="nav" data-page="guide"><span>◎</span> CV pipeline</button>
+    <button class="nav" data-page="guide"><span>◎</span> Guide &amp; CV pipeline</button>
+    <button class="nav" data-page="settings"><span>⚙</span> Settings</button>
   </nav>
   <div class="sidebarfoot"><i></i> Secure local processing<br>
     <small>Images never leave this device</small>
-    <div class="versiontag">ExamVision v2.0.0</div>
+    <div class="versiontag">ExamVision v3.0.0</div>
   </div>
 </aside>
 
 <main>
 <header>
   <div>
-    <div class="eyebrow">EXAMVISION v2.0 / BOARD EXAMINATION SYSTEM</div>
-    <h1 id="pageTitle">Grade answer sheets</h1>
-    <p id="pageDesc">Board-grade OMR evaluation: verified marking, grades, merit positions and gazette reporting.</p>
+    <div class="eyebrow">EXAMVISION v3.0 / BOARD EXAMINATION SYSTEM</div>
+    <h1 id="pageTitle">Dashboard</h1>
+    <p id="pageDesc">Your examination control room: evaluations, merit, analytics and tools at a glance.</p>
   </div>
-  <button class="button secondary" id="demoBtn">▷ Run sample demo</button>
+  <div class="header-actions">
+    <button class="button secondary iconbtn" id="themeToggle" title="Toggle dark / light theme" aria-label="Toggle theme">◐</button>
+    <button class="button secondary iconbtn" id="helpBtn" title="Help &amp; keyboard shortcuts (?)">?</button>
+    <button class="button secondary" id="demoBtn">▷ Run sample demo</button>
+  </div>
 </header>
 
-<section id="grade" class="page">
+
+<section id="dashboard" class="page">
+  <div class="onboard" id="onboardTip" hidden>
+    <div><b>Welcome to ExamVision v3.0 👋</b>
+      <p>1) Set up your board &amp; exam → 2) Upload or build the answer key → 3) Drop student sheets → 4) Publish the gazette.
+      Press <kbd>?</kbd> anytime for shortcuts.</p></div>
+    <button class="button secondary" id="dismissOnboard">Got it</button>
+  </div>
+  <div class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow light">BOARD EXAMINATION ASSESSMENT SYSTEM</div>
+      <h2>Grade a full class in minutes,<br>publish the gazette the same day.</h2>
+      <p>Computer-vision OMR marking with board grades, merit positions, question analytics and printable result cards — fully offline, on this device.</p>
+      <div class="actions">
+        <button class="button gold" data-goto="grade">＋ New evaluation</button>
+        <button class="button ghostlight" id="heroDemoBtn">▷ Run sample demo</button>
+        <button class="button ghostlight" data-goto="gazette">♛ View gazette</button>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div class="herostat"><small>Sheets evaluated</small><strong id="dashSheets">0</strong></div>
+      <div class="herostat"><small>Average score</small><strong id="dashAverage">—</strong></div>
+      <div class="herostat"><small>Pass percentage</small><strong id="dashPass">—</strong></div>
+      <div class="herostat"><small>Students on roster</small><strong id="dashRoster">0</strong></div>
+    </div>
+  </div>
+  <div class="workspace">
+    <div class="panel">
+      <div class="panelhead"><div><h2>Quick actions</h2><p>Everything a board examiner needs, one click away.</p></div></div>
+      <div class="quickgrid">
+        <button class="quick" data-goto="grade"><span>▣</span><b>Grade sheets</b><small>Grade answer sheets — upload key + up to 100 sheets</small></button>
+        <button class="quick" data-goto="roster"><span>☰</span><b>Student roster</b><small>Roll numbers &amp; auto-matching</small></button>
+        <button class="quick" data-goto="template"><span>▤</span><b>Sheet designer</b><small>Printable blank templates</small></button>
+        <button class="quick" data-goto="history"><span>▥</span><b>Results &amp; analytics</b><small>Grades, difficulty, podium</small></button>
+        <button class="quick" data-goto="gazette"><span>♛</span><b>Gazette</b><small>Merit list, print-ready</small></button>
+        <button class="quick" id="sampleBatchInfo"><span>⬇</span><b>50-student sample</b><small>How to run the test batch</small></button>
+      </div>
+      <div class="statusline" id="systemStatus">Checking engine…</div>
+    </div>
+    <div class="panel">
+      <div class="panelhead"><div><h2>Recent results</h2><p>Latest saved evaluations on this device.</p></div>
+        <button class="textbutton" data-goto="history">View all →</button></div>
+      <div id="recentResults" class="recentlist"></div>
+    </div>
+  </div>
+</section>
+
+<section id="roster" class="page" hidden>
+  <div class="sectionhead">
+    <div><h2>Student roster</h2><p id="rosterCount">0 students</p></div>
+    <div class="actions">
+      <button class="button secondary" id="importRosterBtn">Import roster CSV</button>
+      <input type="file" id="rosterFile" accept=".csv,.txt" hidden>
+      <button class="button secondary" id="exportRosterBtn">Export roster CSV</button>
+      <button class="button secondary" id="sampleRosterBtn">Load sample roster</button>
+    </div>
+  </div>
+  <div class="workspace">
+    <div class="panel">
+      <h2 id="rosterFormTitle">Add student</h2>
+      <div class="field"><label for="rosterRoll">Roll number</label><input id="rosterRoll" placeholder="e.g. 1042"></div>
+      <div class="field"><label for="rosterName">Student name</label><input id="rosterName" placeholder="Full name"></div>
+      <div class="field"><label for="rosterClass">Class / Section</label><input id="rosterClass" placeholder="e.g. 10-A"></div>
+      <div class="actions">
+        <button class="button primary" id="saveStudentBtn">Add student</button>
+        <button class="button secondary" id="cancelStudentEdit" hidden>Cancel edit</button>
+      </div>
+      <p class="hint">Tip: name sheet files with the roll number (e.g. <code>1042.png</code> or <code>Student_1042.jpg</code>)
+        and ExamVision auto-matches them to roster names when you upload.</p>
+      <p class="hint">CSV format: <code>roll,name,class</code> — one student per line, header optional.</p>
+    </div>
+    <div class="panel">
+      <div class="field"><label for="rosterSearch">Search roster</label>
+        <input id="rosterSearch" placeholder="Search by roll, name or class…"></div>
+      <div class="tablewrap tall"><table>
+        <thead><tr><th>Roll</th><th>Name</th><th>Class</th><th></th></tr></thead>
+        <tbody id="rosterRows"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="grade" class="page" hidden>
   <div class="metrics metrics4">
     <div class="metric"><small>Sheets evaluated</small><strong id="metricSheets">0</strong><span>Saved results</span></div>
     <div class="metric"><small>Average score</small><strong id="metricAverage">—</strong><span>Across saved sheets</span></div>
@@ -47,6 +139,12 @@
     <div class="panel">
       <div class="panelhead"><div><h2>01 / Board &amp; exam setup</h2>
         <p>Board identity is printed on result cards, the gazette and every CSV export.</p></div></div>
+      <div class="profilebar">
+        <div class="field grow"><label for="profileSelect">Exam profile</label>
+          <select id="profileSelect"><option value="">— Current setup (unsaved) —</option></select></div>
+        <button class="button secondary" id="saveProfileBtn" title="Save current setup as a profile">Save profile</button>
+        <button class="button secondary danger" id="deleteProfileBtn" title="Delete selected profile">Delete</button>
+      </div>
       <div class="field"><label for="boardName">Board / Institution name</label>
         <input id="boardName" value="Board of Intermediate &amp; Secondary Education"></div>
       <div class="pair">
@@ -98,6 +196,12 @@
         <div id="keyFileInfo" hidden class="key-file-info"><b id="keyName"></b><span id="keySummary"></span></div>
         <img id="keyPreview" hidden alt="Uploaded answer key preview" class="key-preview">
         <div id="keyGrid" class="keygrid detected-key" aria-label="Detected answer key" hidden></div>
+        <div class="keytools">
+          <button class="button secondary" id="manualKeyBtn">✎ Create key manually</button>
+          <button class="button secondary" id="exportKeyBtn">Export key CSV</button>
+        </div>
+        <div id="keyValidation" class="status" hidden></div>
+        <p class="hint">After uploading, click any answer in the grid to edit it. Or create the key manually by clicking options — no upload needed.</p>
         <p class="hint">Use a marked <a href="samples/sample-answer-key.png" download>sample answer key</a> or
           <a href="samples/sample-answer-key.csv" download>CSV key</a> to try it. Every question must have exactly one
           answer. Set question count and options to match the key.</p>
@@ -135,6 +239,7 @@
       </div>
       <button id="gradeBtn" class="button primary full" disabled>Evaluate answer sheets</button>
       <button id="cancelBatch" class="button secondary full" hidden>Stop after current sheet</button>
+      <button id="retryFailedBtn" class="button secondary full" hidden>↻ Retry failed sheets only</button>
       <div id="status" role="status" class="status"></div>
     </div>
   </div>
@@ -193,7 +298,13 @@
         <button class="button primary" id="downloadPdf">Download PDF</button>
         <button class="button secondary" id="downloadPng">Download PNG</button>
       </div>
-      <p class="hint">Print at fit-to-page or actual size; preserve all four markers. Fill circles using a dark pen
+      <div class="pair">
+        <div class="field"><label for="sheetCopies">Blank copies to print</label>
+          <input id="sheetCopies" type="number" min="1" max="200" value="30"></div>
+        <div class="field"><label>&nbsp;</label>
+          <button class="button secondary full" id="printBlanksBtn">Print blank sheets</button></div>
+      </div>
+      <p class="hint">Preview updates live as you change the setup. Print at fit-to-page or actual size; preserve all four markers. Fill circles using a dark pen
         or pencil. Student ID is entered manually when grading.</p>
     </div>
     <div class="panel"><h2>Sheet preview</h2><img id="sheetPreview" alt="Printable answer sheet"></div>
@@ -205,6 +316,9 @@
     <div><h2>Saved evaluations</h2><p>Results remain in this browser on this device.</p></div>
     <div class="actions">
       <button class="button secondary" id="exportCsv">Export CSV</button>
+      <button class="button secondary" id="exportExcelBtn">Export Excel CSV</button>
+      <button class="button secondary" id="copySummaryBtn">Copy summary</button>
+      <button class="button secondary" id="printAllCardsBtn">Print all result cards</button>
       <button class="button secondary danger" id="clearHistory">Clear</button>
     </div>
   </div>
@@ -225,9 +339,41 @@
       <div id="analytics"></div>
     </div>
   </div>
-  <div class="panel"><div class="tablewrap"><table>
-    <thead><tr><th>Student</th><th>Exam</th><th>Score</th><th>Percentage</th><th>Grade</th><th>Status</th><th>Position</th><th>Review</th><th>Date</th><th></th></tr></thead>
+  <div class="workspace">
+    <div class="panel"><h2>🏆 Position holders</h2><div id="podium" class="podium"></div></div>
+    <div class="panel"><h2>Pass / Fail</h2><div id="passDonut" class="donutwrap"></div></div>
+  </div>
+  <div class="workspace">
+    <div class="panel"><h2>Score histogram</h2>
+      <p class="hint">Distribution of percentages across saved results.</p>
+      <div id="histogram" class="histogram"></div></div>
+    <div class="panel"><h2>Analytics export</h2>
+      <p class="hint">Download a one-page analytics summary (totals, grades, difficulty) for records or the teacher file.</p>
+      <div class="actions">
+        <button class="button secondary" id="exportAnalyticsBtn">Export analytics CSV</button>
+        <button class="button secondary" id="printAnalyticsBtn">Print analytics</button>
+      </div>
+      <div id="analyticsSummary" class="statusline"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="resultstoolbar">
+      <input id="resultSearch" placeholder="🔎 Search name or roll…" aria-label="Search results">
+      <select id="resultFilter" aria-label="Filter results">
+        <option value="">All results</option><option value="Pass">Pass only</option><option value="Fail">Fail only</option>
+        <option value="A+">Grade A+</option><option value="A">Grade A</option><option value="B">Grade B</option>
+        <option value="C">Grade C</option><option value="D">Grade D</option><option value="E">Grade E</option><option value="F">Grade F</option>
+      </select>
+      <select id="resultSort" aria-label="Sort results">
+        <option value="position">Sort: Position</option><option value="marks">Sort: Marks (high→low)</option>
+        <option value="name">Sort: Name A–Z</option><option value="date">Sort: Newest first</option>
+      </select>
+      <button class="button secondary danger" id="deleteSelectedBtn" hidden>Delete selected</button>
+    </div>
+    <div class="tablewrap"><table>
+    <thead><tr><th><input type="checkbox" id="selectAllResults" aria-label="Select all results"></th><th>Student</th><th>Exam</th><th>Score</th><th>Percentage</th><th>Grade</th><th>Status</th><th>Position</th><th>Review</th><th>Date</th><th></th></tr></thead>
     <tbody id="historyRows"></tbody></table></div>
+    <p class="hint">Click a row to open the student detail view with question breakdown and manual override.</p>
   </div>
 </section>
 
@@ -255,7 +401,7 @@
       <thead><tr><th>Position</th><th>Roll / Student ID</th><th>Student</th><th>Obtained</th><th>Total</th><th>Percentage</th><th>Grade</th><th>Status</th></tr></thead>
       <tbody id="gazetteRows"></tbody></table></div>
     </div>
-    <p class="hint gazette-foot">Generated by ExamVision v2.0 · Computer-vision OMR evaluation · Verify ambiguous
+    <p class="hint gazette-foot">Generated by ExamVision v3.0 · Computer-vision OMR evaluation · Verify ambiguous
       responses before official publication.</p>
   </div>
 </section>
@@ -271,6 +417,19 @@
       <article><span>5</span><div><h3>Board evaluation &amp; reporting</h3><p>Detected choices are compared with the uploaded official key. ExamVision then applies board rules — percentage, letter grade, Pass/Fail at the configured pass mark, merit positions, gazette and analytics — with review flags and overlays so examiners can verify every grade.</p></div></article>
     </div>
   </div>
+  <div class="panel"><h2>Teacher guide — step by step</h2>
+    <div class="pipeline">
+      <article><span>1</span><div><h3>Set up the exam</h3><p>On Grade sheets, enter board, session, class, subject and centre code. Save it as an exam profile to reuse next term.</p></div></article>
+      <article><span>2</span><div><h3>Load the roster (optional)</h3><p>Import your class list as CSV on the Student roster page. Name sheet photos with roll numbers for automatic name matching.</p></div></article>
+      <article><span>3</span><div><h3>Print &amp; fill sheets</h3><p>Generate blank sheets in the Sheet designer, print them, and have students fill one circle per question with a dark pen.</p></div></article>
+      <article><span>4</span><div><h3>Upload the answer key</h3><p>Upload a filled key sheet or CSV — or click “Create key manually” and tap the correct options. Click any key answer to correct it.</p></div></article>
+      <article><span>5</span><div><h3>Grade the batch</h3><p>Drop up to 100 photographed/scanned sheets. Watch live progress; failed sheets can be retried individually.</p></div></article>
+      <article><span>6</span><div><h3>Review &amp; publish</h3><p>Check review flags, override uncertain marks, then print result cards and the merit gazette, or export CSV for records.</p></div></article>
+    </div>
+    <h3>Keyboard shortcuts</h3>
+    <p class="hint"><kbd>1</kbd>–<kbd>8</kbd> switch pages · <kbd>?</kbd> help · <kbd>Esc</kbd> close dialog ·
+      <kbd>D</kbd> run demo · <kbd>T</kbd> toggle theme</p>
+  </div>
   <div class="panel"><h2>Scope and limitations</h2>
     <p>Supports batches of up to 100 generated 5–50 question sheets with 4 or 5 options. It does not recognize
       free-form answer sheets, handwriting, student IDs or arbitrary MCQ layouts. Severe blur, cropped markers,
@@ -279,11 +438,50 @@
   </div>
 </section>
 
-<footer>ExamVision v2.0 · Board Examination Assessment System · Computer Vision-Based Automated Answer Sheet Evaluation</footer>
+
+<section id="settings" class="page" hidden>
+  <div class="workspace">
+    <div class="panel">
+      <h2>Appearance &amp; behaviour</h2>
+      <div class="field"><label for="settingTheme">Theme</label>
+        <select id="settingTheme"><option value="light">Light</option><option value="dark">Dark</option></select></div>
+      <label class="checkrow"><input type="checkbox" id="settingAnimations"> Animations &amp; transitions</label>
+      <label class="checkrow"><input type="checkbox" id="settingConfetti"> Confetti on batch completion</label>
+      <div class="field"><label for="settingPass">Default pass percentage (%)</label>
+        <input id="settingPass" type="number" min="0" max="100" step="1" value="33"></div>
+      <p class="hint">Grade bands: <b>A+</b> ≥90% · <b>A</b> ≥80% · <b>B</b> ≥70% · <b>C</b> ≥60% · <b>D</b> ≥50% · <b>E</b> ≥33% · <b>F</b> below 33%.</p>
+      <div class="statusline" id="engineStatus">Engine: checking…</div>
+    </div>
+    <div class="panel">
+      <h2>Data management</h2>
+      <p class="hint">Everything lives in this browser on this device. Back up before clearing or switching devices.</p>
+      <div class="storagewrap"><div class="storagebar"><i id="storageBarFill"></i></div>
+        <span id="storageText">Storage: —</span></div>
+      <div class="actions wrap">
+        <button class="button secondary" id="exportBackupBtn">⬇ Export full backup (JSON)</button>
+        <button class="button secondary" id="importBackupBtn">⬆ Import backup</button>
+        <input type="file" id="backupFile" accept=".json,application/json" hidden>
+        <button class="button secondary danger" id="clearAllDataBtn">Clear all data</button>
+      </div>
+      <p class="hint">Backup includes results, roster, exam profiles, setup and preferences.</p>
+    </div>
+  </div>
+</section>
+
+<footer>ExamVision v3.0 · Board Examination Assessment System · Computer Vision-Based Automated Answer Sheet Evaluation</footer>
 </main>
 <script src="runtime.js"></script>
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="vision-web.js"></script>
+<nav class="bottomnav" aria-label="Mobile navigation">
+  <button data-page="dashboard"><span>⌂</span>Home</button>
+  <button data-page="grade"><span>▣</span>Grade</button>
+  <button data-page="roster"><span>☰</span>Roster</button>
+  <button data-page="history"><span>▥</span>Results</button>
+  <button data-page="gazette"><span>♛</span>Gazette</button>
+  <button data-page="settings"><span>⚙</span>Settings</button>
+</nav>
 <script src="app.js"></script>
+<script src="app-v3.js"></script>
 </body>
 </html>
