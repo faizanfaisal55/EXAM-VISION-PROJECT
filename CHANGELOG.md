@@ -4,6 +4,33 @@ All notable changes to ExamVision are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [4.3.0] — 2027-01-01
+
+Notifications centre replaces the dashboard Review Queue.
+
+### Added
+- **Notifications panel** in the former Review Queue slot: newest-first
+  list with type icon, title, detail, relative time and unread dot; unread
+  count badge on the card and a 🔔 bell with badge in the header.
+- Notifications generated from real events: grading/batch complete, sheet
+  needs review (ambiguous/multiple bubbles, low-confidence OCR — click opens
+  the student detail), QR/OCR identity detected, sample data loaded, backup
+  exported/imported, settings change, welcome/update on version change.
+  Persisted in localStorage (cap 50, de-duplicated per result), mark-all-read
+  and clear-all; clicking marks read and navigates/opens the result.
+- **Browser notifications** option (dashboard panel + Settings): requests
+  Notification permission only when enabled; system alerts for grading
+  complete / review needed; denied and unsupported states handled with
+  English/Urdu guidance. Settings also gains a Notifications on/off switch.
+- Sample dashboard data seeds sample/review/OCR notifications; Urdu
+  translations (including notification templates and relative times) with
+  RTL, dark and mobile layouts verified.
+
+### Changed
+- Review-needed sheets now surface as notifications (result flags and the
+  Review-items KPI remain); version bumped to 4.3.0 everywhere, PWA cache
+  `examvision-v4.3.0`.
+
 ## [4.2.0] — 2027-01-01
 
 Dashboard overhaul ("dashboard ko sahi kro").

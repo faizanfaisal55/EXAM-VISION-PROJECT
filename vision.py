@@ -1,4 +1,4 @@
-"""ExamVision v4.2: board-grade optical mark recognition using classical OpenCV."""
+"""ExamVision v4.3: board-grade optical mark recognition using classical OpenCV."""
 import base64, itertools, io
 import cv2
 import numpy as np
@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 W,H=1000,1400
 ANCHORS=np.float32([[65,65],[935,65],[935,1335],[65,1335]])
 LETTERS="ABCDE"
-VERSION="4.2.0"
+VERSION="4.3.0"
 # Board-style defaults: BISE-style pass mark is 33% unless the board configures otherwise.
 DEFAULT_PASS_PERCENTAGE=33.0
 # (minimum percentage, letter grade), highest first. E aligns with the 33% pass mark.

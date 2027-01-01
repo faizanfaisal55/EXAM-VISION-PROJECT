@@ -1,16 +1,16 @@
 <div align="center">
 
-# ExamVision v4.2
+# ExamVision v4.3
 
 ### Board Examination Assessment System
 **Computer Vision-Based Automated Answer Sheet Evaluation**
 
-`version 4.2.0` · `Python + OpenCV` · `Browser OpenCV.js edition` · `100% offline / local` · `No cloud API` · `No GPU required`
+`version 4.3.0` · `Python + OpenCV` · `Browser OpenCV.js edition` · `100% offline / local` · `No cloud API` · `No GPU required`
 
 *From classroom quiz to board gazette — OMR marking, grades, merit positions and
 official-style result publication in one local application.*
 
-**▶ Live app (v4.2): https://faizanfaisal55.github.io/EXAM-VISION-PROJECT/**
+**▶ Live app (v4.3): https://faizanfaisal55.github.io/EXAM-VISION-PROJECT/**
 — runs entirely in your browser (OpenCV.js), no install needed.
 The earlier v1 demo remains at
 https://examvision-assessment-studio.heapeddate8.chatgpt.site/ (owner access).
@@ -27,10 +27,23 @@ obtained marks, percentage, letter grade, Pass/Fail status, merit position, a pr
 result card, a ranked **gazette / merit list**, and full class analytics — without any
 image ever leaving the device.
 
-![ExamVision v4.2 dashboard](docs/ExamVision_Dashboard_v4.2.png)
+![ExamVision v4.3 dashboard](docs/ExamVision_Dashboard_v4.3.png)
 ![ExamVision v4.0 DMC](docs/ExamVision_DMC_v4.png)
 
 ## Highlights
+
+**New in v4.3 — notifications centre**
+- The dashboard **Review Queue is replaced by a Notifications panel** (same
+  slot): grading completions, sheets needing teacher review (ambiguous /
+  multiple bubbles, low-confidence OCR roll — click to open the student),
+  QR/OCR identity detections, sample-data and backup events, and a
+  welcome/update notice. Unread dots + count badge on the card and a 🔔
+  bell in the header; mark-all-read and clear-all; stored locally (max 50).
+- **Optional browser notifications** (panel + Settings toggles, permission
+  requested only when switched on) fire system alerts for grading complete
+  and review-needed. Denied/unsupported states are explained in English/Urdu.
+- Settings gains Notifications on/off; all new strings translated to Urdu
+  with RTL layout.
 
 **New in v4.2 — dashboard control room**
 - **Greeting header** with date and current exam profile, plus one-click
