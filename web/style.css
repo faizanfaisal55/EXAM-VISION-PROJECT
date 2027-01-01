@@ -565,3 +565,21 @@ button.recentitem{width:100%;text-align:left;font:inherit;cursor:pointer;backgro
 body.rtl .greetingbar,body.rtl .dashbar,body.rtl .healthitem{text-align:right}
 body.rtl button.recentitem{text-align:right}
 @media print{.greetingbar{display:none!important}}
+
+/* Notifications centre (v4.3) */
+.bellbtn{position:relative}
+.bellbadge{position:absolute;top:-6px;inset-inline-end:-6px;min-width:19px;height:19px;padding:0 5px;
+  border-radius:999px;background:#e5484d;color:#fff;font-size:11px;font-weight:800;
+  display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.notiflist{max-height:340px;overflow:auto}
+button.notifitem{align-items:flex-start;gap:10px}
+.notifitem.unread{border-color:var(--gold);background:rgba(201,162,39,.08)}
+.notificon{font-size:18px;line-height:1.3}
+.notifbody{flex:1;min-width:0}
+.notifmeta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;color:var(--muted);white-space:nowrap}
+.unreaddot{width:9px;height:9px;border-radius:50%;background:#e5484d;display:inline-block}
+.notifactions{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.notifcheck{margin:0;font-size:13px}
+html[data-theme="dark"] .notifitem.unread{background:rgba(201,162,39,.14)}
+body.rtl .notifmeta{align-items:flex-start}
+@media(max-width:640px){.notiflist{max-height:300px}.notifactions{gap:10px}}

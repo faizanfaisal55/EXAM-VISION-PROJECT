@@ -3,12 +3,12 @@
    management, analytics, settings, help, animations, theme, PWA.
    Loaded after app.js; wraps v2 functions without breaking their contracts. */
 (function(){
-const V3_VERSION="4.2.0";
+const V3_VERSION="4.3.0";
 const prefsKey="examvision-prefs-v3", rosterKey="examvision-roster-v3",
       profilesKey="examvision-profiles-v3", onboardKey="examvision-onboarded-v3";
 const loadJSON=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v??f}catch{return f}};
 const saveJSON=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-let prefs={theme:"light",animations:true,confetti:true,defaultPass:33,...loadJSON(prefsKey,{})};
+let prefs={theme:"light",animations:true,confetti:true,defaultPass:33,notifications:true,browserNotifications:false,...loadJSON(prefsKey,{})};
 let roster=loadJSON(rosterKey,[]); if(!Array.isArray(roster))roster=[];
 let profiles=loadJSON(profilesKey,[]); if(!Array.isArray(profiles))profiles=[];
 let editingRoll=null, selectedResults=new Set();
@@ -87,6 +87,7 @@ function applyPrefs(){
   const sa=$("settingAnimations");if(sa)sa.checked=!!prefs.animations;
   const sc=$("settingConfetti");if(sc)sc.checked=!!prefs.confetti;
   const sp=$("settingPass");if(sp)sp.value=prefs.defaultPass;
+  if(typeof syncNotifControls==="function")syncNotifControls();
   saveJSON(prefsKey,prefs);
 }
 function toggleTheme(){prefs.theme=prefs.theme==="dark"?"light":"dark";applyPrefs();
@@ -110,6 +111,120 @@ page=function(id){
 };
 document.querySelectorAll(".nav,.bottomnav button").forEach(x=>x.onclick=()=>page(x.dataset.page));
 document.querySelectorAll("[data-goto]").forEach(x=>x.onclick=()=>page(x.dataset.goto));
+
+
+/* ---------- Notifications centre (v4.3, replaces Review Queue card) ---------- */
+const notifKey="examvision-notifications-v43", seenVersionKey="examvision-seen-version";
+let notifications=loadJSON(notifKey,[]); if(!Array.isArray(notifications))notifications=[];
+const NOTIF_ICONS={grading:"✅",review:"⚠️","identity-ocr":"✎","identity-qr":"▦",sample:"⬇",
+  "backup-export":"⬇","backup-import":"⬆",welcome:"🎉",settings:"⚙",info:"🔔"};
+const isUrdu=()=>document.documentElement.lang==="ur";
+function notifText(n){
+  const p=n.params||{};
+  if(isUrdu()){
+    switch(n.type){
+      case "grading":return ["جانچ مکمل",p.count+" شیٹ(س) چیک ہو گئیں"+(p.exam?" · "+p.exam:"")];
+      case "review":return ["شیٹ کا جائزہ درکار",p.name+" · "+(p.reasonsUr||p.reasons||"")];
+      case "identity-ocr":return ["OCR سے طالب علم شناخت",p.name+" · رول "+p.roll+(p.confidence!=null?" · "+Math.round(p.confidence*100)+"% اعتماد":"")];
+      case "identity-qr":return ["QR سے طالب علم شناخت",p.name+" · رول "+p.roll];
+      case "sample":return ["نمونہ ڈیٹا لوڈ ہو گیا",p.detailUr||p.detail||""];
+      case "backup-export":return ["بیک اپ برآمد ہو گیا","ExamVision_backup.json ڈاؤن لوڈ ہو گئی۔"];
+      case "backup-import":return ["بیک اپ درآمد ہو گیا",p.count+" نتیجہ/نتائج بحال ہو گئے۔"];
+      case "welcome":return ["ایگزام وژن v"+V3_VERSION+" میں خوش آمدید","اطلاعات اب ڈیش بورڈ پر ہیں — جانچ، جائزہ اور شناخت کی خبریں یہاں ملیں گی۔"];
+      case "settings":return ["ترتیبات تبدیل ہو گئیں",p.detailUr||p.detail||""];
+    }
+  }
+  return [n.title,n.detail];
+}
+function relTime(ts){
+  const diff=Math.max(0,Date.now()-ts),min=Math.floor(diff/60000);
+  if(isUrdu()){
+    if(min<1)return "ابھی"; if(min<60)return min+" منٹ پہلے";
+    const h=Math.floor(min/60); if(h<24)return h+" گھنٹے پہلے";
+    return Math.floor(h/24)+" دن پہلے";
+  }
+  if(min<1)return "just now"; if(min<60)return min+"m ago";
+  const h=Math.floor(min/60); if(h<24)return h+"h ago";
+  return Math.floor(h/24)+"d ago";
+}
+function saveNotifications(){saveJSON(notifKey,notifications.slice(0,50))}
+function browserNotify(title,detail){
+  if(!prefs.browserNotifications||!("Notification" in window))return;
+  if(Notification.permission!=="granted")return;
+  try{new Notification("ExamVision — "+title,{body:detail})}catch{}
+}
+function notify(type,title,detail,opts={}){
+  if(prefs.notifications===false&&type!=="welcome")return null;
+  if(opts.dedupe&&notifications.some(n=>n.dedupe===opts.dedupe))return null;
+  const n={id:Date.now()+"-"+Math.random().toString(36).slice(2,8),type,title,detail,
+    params:opts.params||{},uid:opts.uid||null,page:opts.page||null,
+    dedupe:opts.dedupe||null,ts:Date.now(),read:false};
+  notifications=[n,...notifications].slice(0,50);
+  saveNotifications();renderNotifications();
+  if(type==="grading"||type==="review")browserNotify(title,detail);
+  return n;
+}
+function notifBrowserStatusText(){
+  if(!("Notification" in window))return isUrdu()?"اس براؤزر میں براؤزر اطلاعات دستیاب نہیں۔":"Browser notifications are not supported in this browser.";
+  if(Notification.permission==="denied")return isUrdu()?"براؤزر اطلاعات بلاک ہیں — براؤزر ترتیبات سے اجازت دیں۔":"Browser notifications are blocked — allow them in your browser site settings.";
+  if(prefs.browserNotifications&&Notification.permission==="granted")return isUrdu()?"براؤزر اطلاعات فعال ہیں۔":"Browser notifications are on.";
+  return isUrdu()?"جانچ مکمل ہونے اور جائزے کی اطلاع کے لیے فعال کریں۔":"Turn on to get system alerts when grading finishes or a sheet needs review.";
+}
+function syncNotifControls(){
+  const unread=notifications.filter(n=>!n.read).length;
+  const badge=$("notifUnreadCount");if(badge)badge.textContent=unread;
+  const bell=$("notifBellBadge");
+  if(bell){bell.textContent=unread;bell.hidden=!unread}
+  const supported="Notification" in window;
+  const on=!!prefs.browserNotifications&&supported&&Notification.permission==="granted";
+  ["notifBrowserToggle","settingBrowserNotifications"].forEach(id=>{
+    const el=$(id);if(el){el.checked=on;el.disabled=!supported}});
+  const sn=$("settingNotifications");if(sn)sn.checked=prefs.notifications!==false;
+  ["notifBrowserStatus","settingNotifStatus"].forEach(id=>{
+    const el=$(id);if(el)el.textContent=notifBrowserStatusText()});
+}
+function renderNotifications(){
+  const list=$("notifList");syncNotifControls();if(!list)return;
+  if(!notifications.length){
+    list.innerHTML=saved.length
+      ?'<div class="emptystate allclear">🔔 '+(isUrdu()?"ابھی کوئی اطلاع نہیں۔":"No notifications yet.")+"</div>"
+      :emptyDash(isUrdu()?"ابھی کوئی اطلاع نہیں۔ نمونہ ڈیٹا لوڈ کریں یا پہلا بیچ چیک کریں۔":"No notifications yet. Load sample data or grade your first batch.");
+    list.querySelectorAll("[data-dash-sample]").forEach(b=>b.onclick=loadDashSample);
+    return;
+  }
+  list.innerHTML=notifications.slice(0,8).map(n=>{
+    const [title,detail]=notifText(n);
+    return '<button class="recentitem notifitem'+(n.read?"":" unread")+'" data-notif-id="'+n.id+'">'+
+      '<span class="notificon">'+(NOTIF_ICONS[n.type]||"🔔")+"</span>"+
+      "<div class=\"notifbody\"><b>"+escapeHTML(title)+"</b><small>"+escapeHTML(detail)+"</small></div>"+
+      '<span class="notifmeta">'+(n.read?"":'<i class="unreaddot"></i>')+
+      "<small>"+relTime(n.ts)+"</small></span></button>";
+  }).join("")+(notifications.length>8?'<p class="hint">+ '+(notifications.length-8)+
+    (isUrdu()?" مزید اطلاعات محفوظ ہیں۔":" older notification(s) stored.")+"</p>":"");
+  list.querySelectorAll("[data-notif-id]").forEach(b=>b.onclick=()=>{
+    const n=notifications.find(x=>x.id===b.dataset.notifId);if(!n)return;
+    n.read=true;saveNotifications();renderNotifications();
+    if(n.uid){const r=saved.find(x=>x.uid===n.uid)||batchResults.find(x=>x.uid===n.uid);
+      if(r){openStudentDetail(r);return}}
+    if(n.page)page(n.page);
+  });
+}
+async function setBrowserNotifications(on){
+  if(!on){prefs.browserNotifications=false;saveJSON(prefsKey,prefs);syncNotifControls();
+    toast(isUrdu()?"براؤزر اطلاعات بند":"Browser notifications off","info");return}
+  if(!("Notification" in window)){
+    toast(isUrdu()?"اس براؤزر میں اطلاعات دستیاب نہیں":"Notifications are not supported in this browser","error");
+    syncNotifControls();return}
+  let perm=Notification.permission;
+  if(perm==="default"){try{perm=await Notification.requestPermission()}catch{perm="denied"}}
+  if(perm==="granted"){prefs.browserNotifications=true;saveJSON(prefsKey,prefs);
+    toast(isUrdu()?"براؤزر اطلاعات فعال ہیں":"Browser notifications on","success");
+    browserNotify(isUrdu()?"اطلاعات فعال":"Notifications on",
+      isUrdu()?"جانچ اور جائزے کی خبریں یہاں ملیں گی۔":"Grading and review alerts will appear here.");}
+  else{prefs.browserNotifications=false;saveJSON(prefsKey,prefs);
+    toast(isUrdu()?"اطلاعات کی اجازت نہیں ملی":"Notification permission was not granted","error")}
+  syncNotifControls();
+}
 
 /* ---------- Dashboard ---------- */
 function storageBytes(){
@@ -158,21 +273,8 @@ function renderDashboardV3(){
     now.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"})+
     " · "+(hour<12?"Good morning":hour<17?"Good afternoon":"Good evening")+
     " · Current exam: "+profileName;
-  /* Review queue */
-  const review=saved.map(r=>[r,reviewReasons(r)]).filter(([,x])=>x.length)
-    .sort((a,b)=>new Date(b[0].date)-new Date(a[0].date));
-  $("reviewQueueCount").textContent=review.length;
-  $("reviewQueue").innerHTML=review.length?review.slice(0,6).map(([r,reasons])=>
-    '<button class="recentitem reviewitem" data-review-uid="'+escapeHTML(r.uid)+'"><div><b>'+
-    escapeHTML(r.name)+"</b><small>"+escapeHTML(r.exam)+" · "+escapeHTML(reasons.join(" · "))+
-    '</small></div><span class="pill review">Review</span></button>').join("")+
-    (review.length>6?'<p class="hint">+ '+(review.length-6)+" more in Results &amp; analytics.</p>":"")
-    :(saved.length
-      ?'<div class="emptystate allclear">✅ All clear — no sheets need review.</div>'
-      :emptyDash("No results yet, so nothing to review."));
-  $("reviewQueue").querySelectorAll("[data-review-uid]").forEach(b=>b.onclick=()=>{
-    const r=saved.find(x=>x.uid===b.dataset.reviewUid);if(r)openStudentDetail(r);
-  });
+  /* Notifications panel (replaces Review Queue) */
+  renderNotifications();
   /* Performance trend: average % per exam, chronological */
   const byExam=new Map();
   saved.forEach(r=>{const k=r.exam||"Exam";
@@ -403,6 +505,27 @@ grade=async function(){
     await v2grade();
     if(batchResults.length){
       toast(batchResults.length+" sheet(s) graded successfully","success");
+      notify("grading","Grading complete",
+        batchResults.length+" sheet(s) graded"+(batchResults[0]?.exam?" · "+batchResults[0].exam:""),
+        {params:{count:batchResults.length,exam:batchResults[0]?.exam||""},page:"history"});
+      batchResults.forEach(r=>{
+        const reasons=reviewReasons(r);
+        if(reasons.length)notify("review","Sheet needs review",
+          r.name+" · "+reasons.join(" · "),
+          {uid:r.uid,dedupe:"review-"+r.uid,params:{name:r.name,reasons:reasons.join(" · "),
+            reasonsUr:reasons.join(" · ").replace(/multiple-mark question\(s\)/g,"متعدد نشان والے سوال")
+              .replace(/ambiguous question\(s\)/g,"مبہم سوال").replace("low-confidence OCR roll","کم اعتماد OCR رول")}});
+        const id=r.identity;
+        if(id?.source==="ocr")notify("identity-ocr","Student identified by OCR",
+          r.name+" · Roll "+(id.student_id||r.student_id||"")+
+          (id.confidence!=null?" · "+Math.round(id.confidence*100)+"% confidence":""),
+          {uid:r.uid,dedupe:"id-ocr-"+r.uid,
+           params:{name:r.name,roll:id.student_id||r.student_id||"",confidence:id.confidence}});
+        else if(id?.source==="qr")notify("identity-qr","Student identified by QR",
+          r.name+" · Roll "+(id.student_id||r.student_id||""),
+          {uid:r.uid,dedupe:"id-qr-"+r.uid,
+           params:{name:r.name,roll:id.student_id||r.student_id||""}});
+      });
       confetti();renderDashboardV3();
     }
   }finally{hideLoading();renderQueue()}
@@ -592,6 +715,7 @@ function exportBackup(){
   const data={app:"ExamVision",version:V3_VERSION,exported:new Date().toISOString(),
     results:saved,roster,profiles,prefs,setup:loadJSON(setupStorage,{})};
   downloadBlob(JSON.stringify(data,null,2),"ExamVision_backup.json","application/json");
+  notify("backup-export","Backup exported","ExamVision_backup.json downloaded.",{page:"settings"});
   toast("Backup exported","success");
 }
 async function importBackup(file){
@@ -606,17 +730,18 @@ async function importBackup(file){
     saveJSON(storage,saved);saveRoster();saveJSON(profilesKey,profiles);
     if(data.setup)saveJSON(setupStorage,data.setup);
     loadSetup();applyPrefs();renderProfiles();renderDashboardV3();renderHistory();renderGazette();
+    notify("backup-import","Backup imported",saved.length+" result(s) restored.",{params:{count:saved.length},page:"dashboard"});
     toast("Backup imported: "+saved.length+" result(s), "+roster.length+" student(s)","success");
   }catch(e){toast(e.message,"error")}
 }
 
 /* ---------- Help / shortcuts ---------- */
 function openHelp(){
-  openModal("<h2>ExamVision v4.2 — Help</h2>"+
+  openModal("<h2>ExamVision v4.3 — Help</h2>"+
    "<p><b>Workflow:</b> Dashboard → Grade sheets (setup + key + sheets) → review overrides → "+
    "Results &amp; analytics → Gazette print/export. Roster names auto-match sheet filenames containing the roll number. "+
    "Identity priority: QR code, then handwritten roll-number OCR (one digit per printed box), then manual entry; "+
-   "low-confidence OCR digits are flagged for review.</p>"+
+   "low-confidence OCR digits are flagged for review. Grading, review and identity events appear in the dashboard Notifications panel (🔔), with optional browser notifications in Settings.</p>"+
    "<p><b>Keyboard:</b> <kbd>1</kbd>–<kbd>8</kbd> pages · <kbd>D</kbd> demo · <kbd>T</kbd> theme · "+
    "<kbd>?</kbd> help · <kbd>Esc</kbd> close</p>"+
    "<p><b>Privacy:</b> all processing and storage stay on this device. Export a backup from Settings before switching devices.</p>"+
@@ -634,6 +759,27 @@ function initV3(){
   $("gradeBtn").onclick=()=>grade();
   page("dashboard");
   $("themeToggle").onclick=toggleTheme;
+  $("notifBell").onclick=()=>{page("dashboard");
+    setTimeout(()=>$("notifPanel")?.scrollIntoView({behavior:animOn()?"smooth":"auto",block:"center"}),60)};
+  $("notifMarkAll").onclick=()=>{notifications.forEach(n=>n.read=true);
+    saveNotifications();renderNotifications();
+    toast(isUrdu()?"تمام اطلاعات پڑھی ہوئی نشان زد":"All notifications marked read","success")};
+  $("notifClear").onclick=()=>{notifications=[];saveNotifications();renderNotifications();
+    toast(isUrdu()?"اطلاعات صاف ہو گئیں":"Notifications cleared","success")};
+  $("notifBrowserToggle").onchange=e=>setBrowserNotifications(e.target.checked);
+  $("settingBrowserNotifications").onchange=e=>setBrowserNotifications(e.target.checked);
+  $("settingNotifications").onchange=e=>{prefs.notifications=e.target.checked;
+    saveJSON(prefsKey,prefs);syncNotifControls();
+    if(prefs.notifications)notify("settings","Notifications on","In-app notifications are enabled.",
+      {params:{detail:"In-app notifications are enabled.",detailUr:"ایپ کے اندر اطلاعات فعال ہیں۔"},page:"settings"});
+    toast(isUrdu()?(prefs.notifications?"اطلاعات فعال":"اطلاعات بند"):"Notifications "+(prefs.notifications?"on":"off"),"success")};
+  if(localStorage.getItem(seenVersionKey)!==V3_VERSION){
+    localStorage.setItem(seenVersionKey,V3_VERSION);
+    notify("welcome","Welcome to ExamVision v"+V3_VERSION,
+      "Notifications now live on the dashboard — grading, review and identity updates appear here.",
+      {dedupe:"welcome-"+V3_VERSION,page:"dashboard"});
+  }
+  renderNotifications();
   $("helpBtn").onclick=openHelp;
   $("heroDemoBtn").onclick=()=>$("demoBtn").click();
   $("dashSampleBtn").onclick=loadDashSample;
@@ -757,7 +903,7 @@ function initV3(){
   $("copySummaryBtn").onclick=async()=>{
     const st=stats(saved);
     const text=st?$("exam").value+" — "+saved.length+" student(s), average "+st.average.toFixed(1)+
-      "%, pass "+st.passPct.toFixed(1)+"%, highest "+st.highest.toFixed(1)+"% (ExamVision v4.2)"
+      "%, pass "+st.passPct.toFixed(1)+"%, highest "+st.highest.toFixed(1)+"% (ExamVision v4.3)"
       :"No saved results yet.";
     try{await navigator.clipboard.writeText(text);toast("Summary copied to clipboard","success")}
     catch{const ta=document.createElement("textarea");ta.value=text;document.body.append(ta);
@@ -791,9 +937,10 @@ function initV3(){
   $("backupFile").onchange=()=>{const f=$("backupFile").files[0];$("backupFile").value="";if(f)importBackup(f)};
   $("clearAllDataBtn").onclick=async()=>{
     if(await confirmModal("Clear ALL data?","Delete results, roster, profiles, setup and preferences from this browser? Export a backup first if unsure.","Clear everything")){
-      [storage,setupStorage,rosterKey,profilesKey,prefsKey,onboardKey].forEach(k=>localStorage.removeItem(k));
+      [storage,setupStorage,rosterKey,profilesKey,prefsKey,onboardKey,notifKey,seenVersionKey].forEach(k=>localStorage.removeItem(k));
+      notifications=[];
       saved=[];roster=[];profiles=[];selectedResults.clear();
-      prefs={theme:"light",animations:true,confetti:true,defaultPass:33};
+      prefs={theme:"light",animations:true,confetti:true,defaultPass:33,notifications:true,browserNotifications:false};
       applyPrefs();renderProfiles();renderRoster();renderHistory();renderGazette();renderDashboardV3();renderSettings();
       toast("All local data cleared","success");
     }};
@@ -812,7 +959,8 @@ function initV3(){
   if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
     navigator.serviceWorker.register("sw.js").catch(()=>{});
   }
-  window.ExamVisionV3={version:V3_VERSION,toast,page,renderDashboardV3};
+  window.ExamVisionV3={version:V3_VERSION,toast,page,renderDashboardV3,notify,renderNotifications,
+    get notifications(){return notifications}};
 }
 initV3();
 })();

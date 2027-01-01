@@ -1,8 +1,8 @@
-/* ExamVision v4.2 web runtime: browser OpenCV.js port of vision.py (identical result fields). */
+/* ExamVision v4.3 web runtime: browser OpenCV.js port of vision.py (identical result fields). */
 "use strict";
 window.ExamVision = (() => {
   const W=1000,H=1400,L="ABCDE",anchors=[[65,65],[935,65],[935,1335],[65,1335]];
-  const VERSION="4.2.0",DEFAULT_PASS_PERCENTAGE=33; // BISE-style default pass mark
+  const VERSION="4.3.0",DEFAULT_PASS_PERCENTAGE=33; // BISE-style default pass mark
   const GRADE_BANDS=[[90,"A+"],[80,"A"],[70,"B"],[60,"C"],[50,"D"],[33,"E"],[0,"F"]];
   function gradeFor(percentage){for(const [min,g] of GRADE_BANDS)if(percentage>=min)return g;return "F"}
   function resultSummary(score,maximum,passPercentage=DEFAULT_PASS_PERCENTAGE){

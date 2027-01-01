@@ -3,7 +3,7 @@
    handwritten roll OCR controls, Urdu/English i18n with RTL, multi-subject DMC.
    Loaded after app-v3.js; wraps earlier functions without breaking them. */
 (function(){
-const V4_VERSION="4.2.0";
+const V4_VERSION="4.3.0";
 const langKey="examvision-lang-v4", rosterKey="examvision-roster-v3";
 let lang=localStorage.getItem(langKey)==="ur"?"ur":"en";
 const toast=(m,t)=>window.ExamVisionV3?ExamVisionV3.toast(m,t):console.log(m);
@@ -14,10 +14,10 @@ const UR={
 "Dashboard":"ڈیش بورڈ","Grade sheets":"پرچے چیک کریں","Student roster":"طلبہ کی فہرست",
 "Sheet designer":"شیٹ ڈیزائنر","Results & analytics":"نتائج و تجزیہ","Gazette / Merit list":"گزٹ / میرٹ لسٹ",
 "DMC (All subjects)":"ڈی ایم سی (تمام مضامین)","Guide & CV pipeline":"رہنمائی و سی وی نظام","Settings":"ترتیبات",
-"EXAMINATION WING":"شعبہ امتحانات","Board Assessment System · v4.2":"بورڈ اسیسمنٹ سسٹم · v4.2",
+"EXAMINATION WING":"شعبہ امتحانات","Board Assessment System · v4.3":"بورڈ اسیسمنٹ سسٹم · v4.3",
 "Secure local processing":"محفوظ مقامی پروسیسنگ","Images never leave this device":"تصاویر اس آلے سے باہر نہیں جاتیں",
 "Run sample demo":"نمونہ ڈیمو چلائیں","▷ Run sample demo":"▷ نمونہ ڈیمو چلائیں",
-"EXAMVISION v4.2 / BOARD EXAMINATION SYSTEM":"ایگزام وژن v4.2 / بورڈ امتحانی نظام",
+"EXAMVISION v4.3 / BOARD EXAMINATION SYSTEM":"ایگزام وژن v4.3 / بورڈ امتحانی نظام",
 "Your examination control room: evaluations, merit, analytics and tools at a glance.":"آپ کا امتحانی کنٹرول روم: جانچ، میرٹ، تجزیہ اور اوزار ایک نظر میں۔",
 "Grade answer sheets":"جوابی شیٹس چیک کریں",
 "Board-grade OMR evaluation: verified marking, grades, merit positions and gazette reporting.":"بورڈ معیار کی او ایم آر جانچ: تصدیق شدہ مارکنگ، گریڈ، میرٹ پوزیشن اور گزٹ رپورٹ۔",
@@ -29,7 +29,7 @@ const UR={
 "Theme, animations, defaults, backup and data management.":"تھیم، اینیمیشن، ڈیفالٹ، بیک اپ اور ڈیٹا انتظام۔",
 "Detailed Marks Certificate (DMC)":"تفصیلی نمبر سرٹیفکیٹ (ڈی ایم سی)",
 "All subjects combined per student, ranked by grand total. Results are matched by roll number.":"ہر طالب علم کے تمام مضامین یکجا، مجموعی نمبروں کے مطابق درجہ بندی۔ نتائج رول نمبر سے ملائے جاتے ہیں۔",
-"Welcome to ExamVision v4.2 👋":"ایگزام وژن v4.2 میں خوش آمدید 👋","Got it":"سمجھ گیا",
+"Welcome to ExamVision v4.3 👋":"ایگزام وژن v4.3 میں خوش آمدید 👋","Got it":"سمجھ گیا",
 "BOARD EXAMINATION ASSESSMENT SYSTEM":"بورڈ امتحانی اسیسمنٹ سسٹم",
 "Grade a full class in minutes,":"پوری کلاس چند منٹوں میں چیک کریں،",
 "publish the gazette the same day.":"اور اسی دن گزٹ شائع کریں۔",
@@ -115,7 +115,7 @@ const UR={
 "Print all DMCs":"تمام ڈی ایم سی چھاپیں","Subjects":"مضامین","Grand total":"مجموعی کل","Result":"نتیجہ",
 "How ExamVision works":"ایگزام وژن کیسے کام کرتا ہے","Teacher guide — step by step":"استاد رہنما — مرحلہ وار",
 "Keyboard shortcuts":"کی بورڈ شارٹ کٹس","Scope and limitations":"دائرہ کار اور حدود",
-"What is new in v4.2":"v4.2 میں نیا کیا ہے","Camera live scan":"کیمرہ لائیو اسکین",
+"What is new in v4.3":"v4.3 میں نیا کیا ہے","Camera live scan":"کیمرہ لائیو اسکین",
 "QR student identity":"QR طالب علم شناخت","Urdu / English interface":"اردو / انگریزی انٹرفیس",
 "Multi-subject DMC":"کثیر المضامین ڈی ایم سی",
 "Appearance & behaviour":"ظاہری شکل و رویہ","Language / زبان":"زبان / Language","Theme":"تھیم",
@@ -131,7 +131,6 @@ const UR={
 "Camera unavailable":"کیمرہ دستیاب نہیں",
 "Print DMC":"ڈی ایم سی چھاپیں","Subject-wise marks":"مضمون وار نمبر",
 "Assalam-o-Alaikum 👋":"السلام علیکم 👋","Load sample dashboard data":"نمونہ ڈیش بورڈ ڈیٹا لوڈ کریں",
-"⚠️ Review queue":"⚠️ جائزہ قطار","Sheets that need a teacher check before publishing.":"وہ شیٹس جنہیں اشاعت سے پہلے استاد کی جانچ درکار ہے۔",
 "Review":"جائزہ","✅ All clear — no sheets need review.":"✅ سب ٹھیک ہے — کوئی شیٹ جائزے کی محتاج نہیں۔",
 "Class performance trend":"کلاس کارکردگی کا رجحان","Average percentage per exam, oldest to newest.":"فی امتحان اوسط فیصد، پرانے سے نئے تک۔",
 "Subject-wise comparison":"مضمون وار موازنہ","Average percentage by subject across saved results.":"محفوظ نتائج میں مضمون کے مطابق اوسط فیصد۔",
@@ -147,8 +146,13 @@ const UR={
 "No exams graded yet.":"ابھی کوئی امتحان چیک نہیں ہوا۔","No subjects yet.":"ابھی کوئی مضمون نہیں۔",
 "No students graded yet.":"ابھی کوئی طالب علم چیک نہیں ہوا۔","Nothing to flag yet.":"ابھی کوئی انتباہ نہیں۔",
 "Grade another exam to see the trend over time.":"وقت کے ساتھ رجحان دیکھنے کے لیے ایک اور امتحان چیک کریں۔",
-"What is new in v4.2":"v4.2 میں نیا کیا ہے","Dashboard control room":"ڈیش بورڈ کنٹرول روم",
-"ExamVision v4.2 · Board Examination Assessment System · Computer Vision-Based Automated Answer Sheet Evaluation":"ایگزام وژن v4.2 · بورڈ امتحانی اسیسمنٹ سسٹم · کمپیوٹر وژن پر مبنی خودکار جوابی شیٹ جانچ"
+"What is new in v4.3":"v4.3 میں نیا کیا ہے","Dashboard control room":"ڈیش بورڈ کنٹرول روم",
+"ExamVision v4.3 · Board Examination Assessment System · Computer Vision-Based Automated Answer Sheet Evaluation":"ایگزام وژن v4.3 · بورڈ امتحانی اسیسمنٹ سسٹم · کمپیوٹر وژن پر مبنی خودکار جوابی شیٹ جانچ",
+"🔔 Notifications":"🔔 اطلاعات","Notifications":"اطلاعات",
+"Grading updates, sheets needing review and system messages.":"جانچ کی خبریں، جائزہ طلب شیٹس اور نظام کے پیغامات۔",
+"Mark all read":"سب پڑھا ہوا نشان زد کریں","Clear all":"سب صاف کریں",
+"Browser notifications":"براؤزر اطلاعات","What is new in v4.3":"v4.3 میں نیا کیا ہے",
+"Notifications centre":"اطلاعات مرکز"
 };
 const originals=new WeakMap();
 function translateNode(root){
@@ -451,7 +455,7 @@ function dmcCardHTML(r,allSubjects){
     [["Grand total",r.obtained+" / "+r.total],["Percentage",r.percentage+"%"],
      ["Overall grade",r.grade],["Result",r.status]]
      .map(([k,v])=>'<div class="metric"><small>'+k+"</small><strong>"+v+"</strong></div>").join("")+
-    "</div><p class=\"hint\">Generated by ExamVision v4.2 · Verify ambiguous responses before official publication.</p></div>";
+    "</div><p class=\"hint\">Generated by ExamVision v4.3 · Verify ambiguous responses before official publication.</p></div>";
 }
 const dmcModalHost=document.createElement("div");
 dmcModalHost.id="dmcModalHost";dmcModalHost.hidden=true;document.body.append(dmcModalHost);
@@ -513,6 +517,22 @@ function loadDmcSample(){
   });
   saved=[...saved,...records];
   try{localStorage.setItem(storage,JSON.stringify(saved))}catch{}
+  window.ExamVisionV3?.notify("sample","Sample data loaded",
+    "6 students × 4 subjects (24 sheets) added.",
+    {dedupe:"sample-dmc",page:"dashboard",
+     params:{detail:"6 students × 4 subjects (24 sheets) added.",
+             detailUr:"6 طلبہ × 4 مضامین (24 شیٹس) شامل ہو گئیں۔"}});
+  const bilal=records.find(r=>r.uid==="dmc-sample-1005-Mathematics");
+  if(bilal)window.ExamVisionV3?.notify("review","Sheet needs review",
+    bilal.name+" · 1 multiple-mark question(s) · 1 ambiguous question(s) · low-confidence OCR roll",
+    {uid:bilal.uid,dedupe:"review-"+bilal.uid,
+     params:{name:bilal.name,reasons:"1 multiple-mark question(s) · 1 ambiguous question(s) · low-confidence OCR roll",
+             reasonsUr:"1 متعدد نشان والے سوال · 1 مبہم سوال · کم اعتماد OCR رول"}});
+  const fatima=records.find(r=>r.uid==="dmc-sample-1002-English");
+  if(fatima)window.ExamVisionV3?.notify("identity-ocr","Student identified by OCR",
+    fatima.name+" · Roll 1002 · 93% confidence",
+    {uid:fatima.uid,dedupe:"id-ocr-"+fatima.uid,
+     params:{name:fatima.name,roll:"1002",confidence:.93}});
   renderDashboard();renderDmc();
   toast(lang==="ur"?"نمونہ ڈیٹا لوڈ ہو گیا: 6 طلبہ × 4 مضامین":"Sample loaded: 6 students × 4 subjects","success");
 }
@@ -582,7 +602,7 @@ function initV4(){
   };
   populateTemplateStudents();
   if(lang==="ur")applyLanguage("ur",false);
-  window.ExamVisionV4={version:V4_VERSION,openCamera,renderDmc,applyLanguage,
+  window.ExamVisionV4={version:V4_VERSION,openCamera,renderDmc,applyLanguage,translate:t,
     get language(){return lang}};
 }
 initV4();
